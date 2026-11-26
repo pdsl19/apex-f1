@@ -1,0 +1,171 @@
+/* ==========================================================================
+   APEX F1: Base, Reset e Acessibilidade
+   ========================================================================== */
+
+   *,
+   *::before,
+   *::after {
+     box-sizing: border-box;
+   }
+   
+   html {
+     background-color: var(--bg-carbon);
+     color: var(--text-primary);
+     font-family: var(--font-sans);
+     font-size: 16px;
+     line-height: 1.5;
+     -webkit-font-smoothing: antialiased;
+     -moz-osx-font-smoothing: grayscale;
+   }
+   
+   body {
+     margin: 0;
+     min-height: 100vh;
+     background-color: var(--bg-carbon);
+     color: var(--text-primary);
+     font-size: var(--text-base);
+     overflow-x: hidden;
+   }
+   
+   img,
+   svg {
+     display: block;
+     max-width: 100%;
+   }
+   
+   button,
+   input,
+   select {
+     font: inherit;
+     color: inherit;
+   }
+   
+   button {
+     background: none;
+     border: none;
+     padding: 0;
+     cursor: pointer;
+   }
+   
+   a {
+     color: inherit;
+     text-decoration: none;
+   }
+   
+   h1,
+   h2,
+   h3,
+   h4,
+   p {
+     margin: 0;
+   }
+   
+   /* Seleção de texto */
+   ::selection {
+     background-color: var(--f1-red);
+     color: var(--text-primary);
+   }
+   
+   /* Foco visível para navegação por teclado */
+   :focus-visible {
+     outline: 2px solid var(--f1-red);
+     outline-offset: 2px;
+     border-radius: var(--radius-sm);
+   }
+   
+   /* Números tabulares obrigatórios para tempos, pontos e relógio */
+   .tabular,
+   time,
+   td,
+   .font-mono {
+     font-variant-numeric: tabular-nums;
+   }
+   
+   .font-display {
+     font-family: var(--font-display);
+   }
+   
+   .font-mono {
+     font-family: var(--font-mono);
+   }
+   
+   /* Utilitários semânticos */
+   .sr-only {
+     position: absolute;
+     width: 1px;
+     height: 1px;
+     padding: 0;
+     margin: -1px;
+     overflow: hidden;
+     clip: rect(0, 0, 0, 0);
+     white-space: nowrap;
+     border: 0;
+   }
+   
+   .is-hidden {
+     display: none !important;
+   }
+   
+   /* Skip link para acessibilidade */
+   .skip-link {
+     position: fixed;
+     top: -100px;
+     left: var(--space-4);
+     z-index: 120;
+     padding: var(--space-2) var(--space-4);
+     background: var(--f1-red);
+     color: var(--text-primary);
+     font-family: var(--font-mono);
+     font-size: var(--text-xs);
+     text-transform: uppercase;
+     letter-spacing: 0.1em;
+     border-radius: var(--radius-sm);
+     transition: top var(--dur-fast) var(--ease-out);
+   }
+   
+   .skip-link:focus {
+     top: var(--space-4);
+   }
+   
+   /* Scrollbar discreta */
+   ::-webkit-scrollbar {
+     width: 8px;
+     height: 8px;
+   }
+   
+   ::-webkit-scrollbar-track {
+     background: var(--bg-inset);
+   }
+   
+   ::-webkit-scrollbar-thumb {
+     background: var(--border-subtle);
+     border-radius: var(--radius-sm);
+   }
+   
+   ::-webkit-scrollbar-thumb:hover {
+     background: var(--f1-red);
+   }
+   
+   /* Respeito por prefers-reduced-motion */
+   @media (prefers-reduced-motion: reduce) {
+     *,
+     *::before,
+     *::after {
+       animation-duration: 0.01ms !important;
+       animation-iteration-count: 1 !important;
+       transition-duration: 0.01ms !important;
+       scroll-behavior: auto !important;
+     }
+   }
+
+   /* View Transitions API (transição suave entre páginas) */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX F1: Telemetria, Calendário e Classificação 2026</title>
+  <meta name="description" content="Painel editorial de Fórmula 1 com telemetria em tempo real, comparação de ritmo entre pilotos, calendário 2026 e classificações oficiais." />
+  <meta name="theme-color" content="#E10600" />
+  <link
+  rel="icon"
+  type="image/svg+xml"
+  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315151E'/%3E%3Cpolygon points='16,5 22,5 16,27 10,27' fill='%23E10600'/%3E%3C/svg%3E"
+/>
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="APEX F1: Telemetria e Classificação 2026" />
+  <meta property="og:description" content="Comparação de voltas, estratégia de pneus, meteorologia em pista e calendário completo da época 2026 de Fórmula 1." />
+
+  <!-- Fontes: máx. 2 pesos por família com preconnect e display=swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Content Security Policy (CDNs temporários até ao Lote D) -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.jolpi.ca https://api.openf1.org https://raw.githubusercontent.com;"
+  />
+
+  <!-- Evita flash da intro em F5/sessão já vista (sem inline script) -->
+  <script src="./js/intro-guard.js"></script>
+
+  <!-- CSS Modular Puro -->
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+
+  <!-- Chart.js versão fixa com defer -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+
+  <!-- Motion: GSAP, ScrollTrigger e Lenis com versão fixa e defer -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>x
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
+
+  <!-- Intro: Semáforos de Partida F1 (1x por sessão, máx. 3s) -->
+  <div id="f1-intro" class="f1-intro" role="dialog" aria-label="Sequência de partida F1" title="Clica ou prime Esc para saltar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">APEX <span class="brand-slash">//</span> F1</span>
+    </div>
+    <div class="f1-gantry" aria-hidden="true">
+      <div class="light-pod"><span class="light-bulb"></span><span class="light-bulb"></span></div>
+      <div class="light-pod"><span class="light-bulb"></span><span class="light-bulb"></span></div>
+      <div class="light-pod"><span class="light-bulb"></span><span class="light-bulb"></span></div>
+      <div class="light-pod"><span class="light-bulb"></span><span class="light-bulb"></span></div>
+      <div class="light-pod"><span class="light-bulb"></span><span class="light-bulb"></span></div>
+    </div>
+    <div id="f1-intro-status" class="f1-intro-status">Grid Ready : Starting Sequence</div>
+  </div>
+
+  <!-- Navbar Fixa -->
+  <nav class="site-nav" aria-label="Navegação principal">
+    <div class="container nav-inner">
+      <a href="#hero" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">APEX <span class="brand-slash">//</span> F1</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#hero" data-nav-link="hero" class="nav-link is-active">
+          <span class="nav-link-num">01</span> Último GP
+        </a>
+        <a href="#telemetry" data-nav-link="telemetry" class="nav-link">
+          <span class="nav-link-num">02</span> Telemetria
+        </a>
+        <a href="#calendar" data-nav-link="calendar" class="nav-link">
+          <span class="nav-link-num">03</span> Calendário
+        </a>
+        <a href="#standings" data-nav-link="standings" class="nav-link">
+          <span class="nav-link-num">04</span> Classificação
+        </a>
+      </div>
+
+      <div class="nav-actions">
+        <div class="nav-clock" aria-label="Hora em Lisboa">
+          <time id="lisbon-clock">--:--:--</time>
+          <span id="lisbon-tz" class="nav-clock-tz">WET</span>
+        </div>
+
+        <div class="season-pill" aria-live="polite">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="season-badge">ÉPOCA 2026</span>
+        </div>
+
+        <button id="cmd-trigger-btn" type="button" class="cmd-trigger" aria-label="Pesquisa rápida (Ctrl+K)">
+          <span>Ir para</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="menu-toggle"
+          aria-label="Abrir menu de navegação"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="mobile-menu is-hidden">
+      <div class="mobile-menu-list">
+        <a href="#hero" data-nav-link="hero" class="mobile-menu-link">01 Último GP</a>
+        <a href="#telemetry" data-nav-link="telemetry" class="mobile-menu-link">02 Telemetria</a>
+        <a href="#calendar" data-nav-link="calendar" class="mobile-menu-link">03 Calendário</a>
+        <a href="#standings" data-nav-link="standings" class="mobile-menu-link">04 Classificação</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Conteúdo Principal -->
+  <main id="main-content" tabindex="-1" class="container site-main">
+
+    <!-- 01. HERO: ÚLTIMO GP E PRÓXIMO EVENTO -->
+    <section id="hero" class="section-block" aria-labelledby="hero-race-title">
+      <header class="hero-top">
+        <div>
+          <span class="section-kicker">01 / Resultado Oficial</span>
+          <h1 id="hero-race-title" class="hero-title">A carregar último GP...</h1>
+          <p id="hero-circuit-meta" class="hero-meta">Sincronização com Jolpica F1 API</p>
+        </div>
+        <a href="#telemetry" class="btn btn-primary">Abrir Telemetria</a>
+      </header>
+
+      <div id="last-race-container" class="podium-grid" aria-live="polite"></div>
+
+      <div class="hero-full-results-actions">
+        <button
+          id="toggle-last-race-btn"
+          type="button"
+          class="btn btn-secondary btn-sm is-hidden"
+          aria-expanded="false"
+          aria-controls="last-race-full-wrap"
+        >
+          Ver resultado completo
+        </button>
+      </div>
+
+      <div id="last-race-full-wrap" class="panel is-hidden">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 56px;">Pos</th>
+                <th scope="col">Piloto</th>
+                <th scope="col" class="col-hide-sm">Equipa</th>
+                <th scope="col" class="col-num col-hide-sm">Grelha</th>
+                <th scope="col" class="col-num col-hide-sm">Voltas</th>
+                <th scope="col" class="col-num">Tempo / Estado</th>
+                <th scope="col" class="col-num">Pts</th>
+              </tr>
+            </thead>
+            <tbody id="last-race-full-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="next-race-panel" class="panel panel-accent next-race-wrap" style="padding: var(--space-5) var(--space-6);" aria-live="polite">
+        <div class="next-race-bar" style="padding: 0;">
+          <div>
+            <span class="section-kicker">Próxima Corrida</span>
+            <h2 id="next-race-name" class="next-race-title">A calcular próximo GP...</h2>
+            <p id="next-race-meta" class="next-race-meta">Fuso horário: Europe/Lisbon</p>
+          </div>
+          <div class="countdown-grid" aria-label="Contagem decrescente">
+            <div class="countdown-cell">
+              <span id="cd-days" class="countdown-val">00</span>
+              <span class="countdown-label">Dias</span>
+            </div>
+            <div class="countdown-cell">
+              <span id="cd-hours" class="countdown-val">00</span>
+              <span class="countdown-label">Horas</span>
+            </div>
+            <div class="countdown-cell">
+              <span id="cd-mins" class="countdown-val">00</span>
+              <span class="countdown-label">Min</span>
+            </div>
+            <div class="countdown-cell">
+              <span id="cd-secs" class="countdown-val">00</span>
+              <span class="countdown-label">Seg</span>
+            </div>
+          </div>
+        </div>
+        <div id="next-race-schedule" class="weekend-schedule is-hidden" aria-label="Programa do fim de semana"></div>
+      </div>
+    </section>
+
+    <!-- 02. TELEMETRIA E COMPARADOR DE RITMO -->
+    <section id="telemetry" class="section-block" aria-labelledby="telemetry-heading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">02 / Pit Wall Data</span>
+          <h2 id="telemetry-heading" class="section-title">Comparador de Ritmo e Estratégia</h2>
+        </div>
+        <p class="section-subtitle">Fonte: OpenF1 API (voltas, setores, meteorologia e stints)</p>
+      </div>
+
+      <!-- Controlos -->
+      <div class="panel">
+        <div class="telemetry-controls">
+          <div class="field-group">
+            <label for="race-select" class="field-label">Grande Prémio</label>
+            <select id="race-select" class="field-select">
+              <option value="">A carregar sessões...</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="driver1-select" class="field-label">Piloto 1</label>
+            <select id="driver1-select" class="field-select">
+              <option value="">A carregar...</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="driver2-select" class="field-label">Piloto 2</label>
+            <select id="driver2-select" class="field-select">
+              <option value="">A carregar...</option>
+            </select>
+          </div>
+
+          <button id="compare-btn" type="button" class="btn btn-primary">Comparar</button>
+        </div>
+
+        <div class="telemetry-toolbar">
+          <label class="checkbox-label">
+            <input id="filter-outliers" type="checkbox" checked />
+            <span>Ocultar voltas lentas (&gt;107% da mediana, Safety Car e boxes)</span>
+          </label>
+          <div class="telemetry-toolbar-right">
+            <span id="cache-age-indicator" class="cache-age-pill" aria-live="polite"></span>
+            <span id="telemetry-status" class="section-subtitle" aria-live="polite">Pronto</span>
+            <button id="copy-link-btn" type="button" class="btn btn-secondary btn-sm">
+              Copiar link da comparação
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meteorologia -->
+      <div class="weather-strip" aria-label="Meteorologia em pista">
+        <div class="weather-card">
+          <div class="weather-label">Asfalto</div>
+          <div id="wx-track" class="weather-val">--°C</div>
+        </div>
+        <div class="weather-card">
+          <div class="weather-label">Ar</div>
+          <div id="wx-air" class="weather-val">--°C</div>
+        </div>
+        <div class="weather-card">
+          <div class="weather-label">Humidade</div>
+          <div id="wx-humidity" class="weather-val">--%</div>
+        </div>
+        <div class="weather-card">
+          <div class="weather-label">Condição</div>
+          <div id="wx-rain" class="weather-val">N/D</div>
+        </div>
+      </div>
+
+      <!-- Face-Off -->
+      <div id="faceoff-container" class="faceoff-grid" aria-live="polite"></div>
+
+      <!-- Gráfico de Voltas -->
+      <div class="panel chart-panel">
+        <div class="chart-canvas-wrap">
+          <canvas id="lap-chart" aria-label="Gráfico de tempos por volta"></canvas>
+        </div>
+      </div>
+
+      <!-- Estratégia de Pneus -->
+      <div class="panel stints-panel">
+        <div class="section-kicker">Estratégia de Pneus (Stints)</div>
+        <div id="stints-container" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 03. CALENDÁRIO 2026 -->
+    <section id="calendar" class="section-block" aria-labelledby="calendar-heading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">03 / Race Schedule 2026</span>
+          <h2 id="calendar-heading" class="section-title">Calendário de Corridas</h2>
+        </div>
+
+        <div id="calendar-filters" class="filter-bar" role="group" aria-label="Filtrar corridas">
+          <button type="button" data-cal-filter="all" class="filter-btn is-active">Todas</button>
+          <button type="button" data-cal-filter="sprint" class="filter-btn">Sprint</button>
+          <button type="button" data-cal-filter="upcoming" class="filter-btn">Próximas</button>
+          <button type="button" data-cal-filter="cancelled" class="filter-btn">Canceladas</button>
+        </div>
+      </div>
+
+      <div id="race-calendar-container" class="panel calendar-list" aria-live="polite"></div>
+    </section>
+
+    <!-- 04. CLASSIFICAÇÃO DO CAMPEONATO -->
+    <section id="standings" class="section-block" aria-labelledby="standings-title">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">04 / Championship Standings</span>
+          <h2 id="standings-title" class="section-title">Classificação de Pilotos</h2>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Tipo de classificação">
+          <button id="tab-drivers" type="button" role="tab" aria-selected="true" class="filter-btn is-active">
+            Pilotos
+          </button>
+          <button id="tab-constructors" type="button" role="tab" aria-selected="false" class="filter-btn">
+            Construtores
+          </button>
+          <button id="tab-evolution" type="button" role="tab" aria-selected="false" class="filter-btn">
+            Evolução
+          </button>
+        </div>
+      </div>
+
+      <div id="standings-panel" class="panel">
+        <div id="standings-table-view">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="standings-head"></thead>
+              <tbody id="standings-body"></tbody>
+            </table>
+          </div>
+          <button id="toggle-standings-btn" type="button" class="table-toggle-btn is-hidden"></button>
+        </div>
+
+        <div id="evolution-view" class="evolution-view is-hidden">
+          <div class="evolution-toolbar">
+            <div class="filter-bar" role="group" aria-label="Modo de evolução">
+              <button id="evo-mode-drivers" type="button" class="filter-btn is-active">Top 5 Pilotos</button>
+              <button id="evo-mode-constructors" type="button" class="filter-btn">Top 5 Construtores</button>
+            </div>
+            <span id="evolution-status" class="section-subtitle" aria-live="polite"></span>
+          </div>
+          <div id="evolution-state"></div>
+          <div id="evolution-canvas-wrap" class="chart-canvas-wrap">
+            <canvas id="evolution-chart" aria-label="Evolução de pontos do campeonato"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-stack">
+        <p class="footer-disclaimer">
+          Projeto não oficial. Não é afiliado, associado nem apoiado pela Formula 1, pela FIA ou por qualquer equipa. F1 e nomes relacionados são marcas dos respetivos proprietários. Fotografias de pilotos e logótipos de equipas pertencem aos respetivos titulares.
+        </p>
+        <div class="footer-links">
+          <span>Fontes de dados:</span>
+          <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer" class="footer-link">Jolpica F1 API</a>
+          <span>·</span>
+          <a href="https://openf1.org/" target="_blank" rel="noopener noreferrer" class="footer-link">OpenF1 API</a>
+          <span>·</span>
+          <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer" class="footer-link">bacinger/f1-circuits</a>
+        </div>
+      </div>
+      <div class="footer-credit">Desenvolvido por Pedro Lopes</div>
+    </div>
+  </footer>
+
+  <!-- Paleta de Comandos (Ctrl+K) -->
+  <div id="cmd-backdrop" class="cmd-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Navegação rápida">
+    <div class="cmd-dialog">
+      <input
+        id="cmd-input"
+        type="search"
+        class="cmd-input"
+        placeholder="Pesquisar secção ou circuito (ex: Monza, Spa, Telemetria)..."
+        autocomplete="off"
+      />
+      <div id="cmd-list" class="cmd-list" data-lenis-prevent></div>
+    </div>
+  </div>
+  
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

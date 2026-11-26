@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equipa : APEX F1</title>
+  <meta name="description" content="Estatísticas da época 2026 e resultados por ronda da equipa de Fórmula 1." />
+  <meta name="theme-color" content="#E10600" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315151E'/%3E%3Cpolygon points='16,5 22,5 16,27 10,27' fill='%23E10600'/%3E%3C/svg%3E"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.jolpi.ca;"
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
+
+  <nav class="site-nav" aria-label="Navegação da equipa">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">APEX <span class="brand-slash">//</span> F1</span>
+      </a>
+      <div class="nav-actions">
+        <div class="nav-clock" aria-label="Hora em Lisboa">
+          <time id="lisbon-clock">--:--:--</time>
+          <span id="lisbon-tz" class="nav-clock-tz">WET</span>
+        </div>
+        <a href="./index.html#standings" class="btn btn-secondary btn-sm">← Voltar à Classificação</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1" class="container site-main">
+    <section class="section-block" aria-labelledby="team-page-name">
+      <div id="team-profile-header" class="panel profile-header-card" aria-live="polite"></div>
+
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Resultados por Ronda</span>
+          <h2 class="section-title">Desempenho dos Carros na Época</h2>
+        </div>
+      </div>
+
+      <div id="team-results-panel" class="panel" aria-live="polite">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 64px;">Ronda</th>
+                <th scope="col">Grande Prémio</th>
+                <th scope="col">Pilotos e Posições</th>
+                <th scope="col" class="col-num">Pontos GP</th>
+              </tr>
+            </thead>
+            <tbody id="team-results-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-stack">
+        <p class="footer-disclaimer">
+          Projeto não oficial. Não é afiliado, associado nem apoiado pela Formula 1, pela FIA ou por qualquer equipa. F1 e nomes relacionados são marcas dos respetivos proprietários. Fotografias de pilotos e logótipos de equipas pertencem aos respetivos titulares.
+        </p>
+        <div class="footer-links">
+          <span>Fontes de dados:</span>
+          <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer" class="footer-link">Jolpica F1 API</a>
+          <span>·</span>
+          <a href="https://openf1.org/" target="_blank" rel="noopener noreferrer" class="footer-link">OpenF1 API</a>
+          <span>·</span>
+          <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer" class="footer-link">bacinger/f1-circuits</a>
+        </div>
+      </div>
+      <div class="footer-credit">Desenvolvido por Pedro Lopes</div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/team-page.js"></script>
+</body>
+</html>

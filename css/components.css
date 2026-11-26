@@ -1,0 +1,1443 @@
+/* ==========================================================================
+   APEX F1: Componentes (Hero, Pódio, Telemetria, Calendário, Tabelas, Modal)
+   ========================================================================== */
+
+/* Painéis técnicos */
+.panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+  
+  .panel-accent {
+    border-top: 2px solid var(--f1-red);
+  }
+  
+  /* Botões */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 0.625rem 1.125rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    transition: background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  
+  .btn-primary {
+    background-color: var(--f1-red);
+    color: var(--text-primary);
+  }
+  
+  .btn-primary:hover {
+    background-color: var(--f1-red-hover);
+  }
+  
+  .btn-secondary {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+  }
+  
+  .btn-secondary:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  
+  .btn-sm {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.6875rem;
+  }
+  
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid transparent;
+  }
+  
+  .badge-sprint {
+    background-color: var(--status-amber-soft);
+    border-color: rgba(245, 166, 35, 0.4);
+    color: var(--status-amber);
+  }
+  
+  .badge-upcoming {
+    background-color: var(--status-green-soft);
+    border-color: rgba(0, 210, 106, 0.4);
+    color: var(--status-green);
+  }
+  
+  .badge-done {
+    background-color: var(--bg-elevated);
+    border-color: var(--border-subtle);
+    color: var(--text-muted);
+  }
+  
+  .badge-cancelled {
+    background-color: var(--f1-red-soft);
+    border-color: var(--f1-red-border);
+    color: #ff6b66;
+  }
+  
+  /* Estados: Skeleton, Vazio e Erro */
+  .skeleton-box {
+    background: linear-gradient(
+      90deg,
+      var(--bg-elevated) 25%,
+      #2f2f3d 50%,
+      var(--bg-elevated) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s infinite linear;
+    border-radius: var(--radius-sm);
+  }
+  
+  @keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  
+  .state-box {
+    padding: var(--space-8) var(--space-6);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+  
+  .state-box-error {
+    border-left: 3px solid var(--f1-red);
+    background-color: rgba(225, 6, 0, 0.06);
+    color: var(--text-secondary);
+  }
+  
+  /* ==========================================================================
+     01. HERO, PÓDIO ASSIMÉTRICO E CONTAGEM DECRESCENTE
+     ========================================================================== */
+  
+  .hero-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  
+  @media (min-width: 768px) {
+    .hero-top {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+  }
+  
+  .hero-title {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--text-hero);
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.95;
+  }
+  
+  .hero-meta {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  
+  /* Pódio assimétrico: P1 em destaque à esquerda, P2 e P3 empilhados à direita */
+  .podium-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  
+  @media (min-width: 900px) {
+    .podium-grid {
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+  
+    .podium-card--first {
+      grid-row: 1 / span 2;
+    }
+  }
+  
+  .podium-card {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-6);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--team-color, var(--border-strong));
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 150px;
+  }
+  
+  .podium-card--first {
+    min-height: 240px;
+    background-color: var(--bg-elevated);
+  }
+  
+  .podium-watermark {
+    position: absolute;
+    right: var(--space-4);
+    bottom: -0.65rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 6.5rem;
+    line-height: 1;
+    color: var(--team-color, var(--text-primary));
+    opacity: 0.16;
+    pointer-events: none;
+    user-select: none;
+    z-index: 1;
+  }
+  
+  .podium-card--first .podium-watermark {
+    font-size: 9.5rem;
+  }
+  
+  .podium-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    position: relative;
+    z-index: 1;
+  }
+  
+  .podium-pos {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+  }
+  
+  .podium-card--first .podium-pos {
+    color: var(--f1-red);
+  }
+  
+  .podium-time {
+    padding: 0.2rem 0.5rem;
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+  
+  .podium-driver {
+    margin-top: var(--space-6);
+    position: relative;
+    z-index: 1;
+  }
+  
+  .podium-team {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+  
+  .team-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background-color: var(--team-color, var(--text-muted));
+    flex-shrink: 0;
+  }
+  
+  .podium-name {
+    margin-top: var(--space-1);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+  }
+  
+  .podium-card--first .podium-name {
+    font-size: clamp(2rem, 3.5vw, 3rem);
+  }
+  
+  /* Faixa do Próximo GP */
+  .next-race-bar {
+    padding: var(--space-5) var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  
+  @media (min-width: 900px) {
+    .next-race-bar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+  
+  .next-race-title {
+    margin-top: var(--space-1);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-transform: uppercase;
+  }
+  
+  .next-race-meta {
+    margin-top: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+  
+  .countdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(60px, 1fr));
+    gap: var(--space-2);
+  }
+  
+  .countdown-cell {
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    text-align: center;
+  }
+  
+  .countdown-val {
+    display: block;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.25rem;
+    line-height: 1.1;
+  }
+  
+  .countdown-label {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+  
+  /* ==========================================================================
+     02. TELEMETRIA (CONTROLES, METEOROLOGIA, FACE-OFF, GRÁFICO, STINTS)
+     ========================================================================== */
+  
+  .telemetry-controls {
+    padding: var(--space-5);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    align-items: end;
+  }
+  
+  @media (min-width: 768px) {
+    .telemetry-controls {
+      grid-template-columns: 1.4fr 1fr 1fr auto;
+    }
+  }
+  
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+  
+  .field-select {
+    width: 100%;
+    height: 40px;
+    padding: 0 var(--space-3);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-primary);
+  }
+  
+  .field-select:hover {
+    border-color: var(--border-strong);
+  }
+  
+  .telemetry-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--border-subtle);
+    background-color: var(--bg-inset);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+  
+  .checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  
+  .checkbox-label input {
+    accent-color: var(--f1-red);
+  }
+  
+  /* Meteorologia */
+  .weather-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+  
+  @media (min-width: 640px) {
+    .weather-strip {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  
+  .weather-card {
+    padding: var(--space-4);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+  
+  .weather-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+  
+  .weather-val {
+    margin-top: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  
+  .weather-dry { color: var(--status-green); }
+  .weather-wet { color: var(--status-blue); }
+  
+  /* Face-Off */
+  .faceoff-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  
+  @media (min-width: 960px) {
+    .faceoff-grid {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+    }
+  }
+  
+  .driver-panel {
+    padding: var(--space-5);
+    border-top: 3px solid var(--team-color, var(--border-strong));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  
+  .driver-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  
+  .driver-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--text-muted);
+  }
+  
+  .driver-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  
+  .driver-code {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+  
+  .driver-fullname {
+    margin-top: 2px;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+  
+  .driver-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2);
+  }
+  
+  .metric-cell {
+    padding: var(--space-3);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+  
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+  
+  .metric-val {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  
+  .metric-purple {
+    color: var(--status-purple);
+  }
+  
+  .delta-center {
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-width: 180px;
+  }
+  
+  .delta-value {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.75rem;
+  }
+  
+  /* Gráfico e Stints */
+  .chart-panel {
+    padding: var(--space-5);
+  }
+  
+  .chart-canvas-wrap {
+    position: relative;
+    height: 320px;
+    width: 100%;
+  }
+  
+  @media (min-width: 768px) {
+    .chart-canvas-wrap {
+      height: 380px;
+    }
+  }
+  
+  .stints-panel {
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  
+  .stint-row {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  
+  .stint-bar {
+    display: flex;
+    height: 24px;
+    gap: 2px;
+    background-color: var(--bg-inset);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  
+  .stint-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #15151e;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  
+  /* ==========================================================================
+     03. CALENDÁRIO 2026
+     ========================================================================== */
+  
+  .filter-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding: 4px;
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+  
+  .filter-btn {
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  
+  .filter-btn:hover {
+    color: var(--text-primary);
+  }
+  
+  .filter-btn.is-active {
+    background-color: var(--f1-red);
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+  
+  .calendar-list {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .calendar-row {
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  
+  .calendar-row:last-child {
+    border-bottom: none;
+  }
+  
+  .calendar-row:hover {
+    background-color: var(--bg-elevated);
+  }
+  
+  @media (min-width: 768px) {
+    .calendar-row {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+  
+  .calendar-row--cancelled {
+    background-color: rgba(225, 6, 0, 0.06);
+  }
+  
+  .calendar-row-main {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+  
+  .round-tag {
+    min-width: 48px;
+    padding: 0.25rem 0.5rem;
+    text-align: center;
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  
+  .calendar-row--cancelled .round-tag {
+    border-color: var(--f1-red-border);
+    color: #ff6b66;
+  }
+  
+  .race-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  
+  .race-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  
+  .calendar-row--cancelled .race-name {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  
+  .race-sub {
+    margin-top: 2px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+  
+  .calendar-row--cancelled .race-sub {
+    color: #ff8e8a;
+  }
+  
+  .calendar-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  
+  .race-date {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-left: var(--space-2);
+  }
+  
+  /* ==========================================================================
+     04. TABELA DE CLASSIFICAÇÃO
+     ========================================================================== */
+  
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+  
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  
+  .data-table th {
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--bg-inset);
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+  }
+  
+  .data-table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--text-sm);
+  }
+  
+  .data-table tbody tr {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  
+  .data-table tbody tr:hover {
+    background-color: var(--bg-elevated);
+  }
+  
+  .data-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  
+  .col-num {
+    text-align: right;
+    font-family: var(--font-mono);
+  }
+  
+  .col-hide-sm {
+    display: none;
+  }
+  
+  @media (min-width: 640px) {
+    .col-hide-sm {
+      display: table-cell;
+    }
+  }
+  
+  .entity-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  
+  .team-stripe {
+    width: 4px;
+    height: 22px;
+    border-radius: 2px;
+    background-color: var(--team-color, var(--text-muted));
+    flex-shrink: 0;
+  }
+  
+  .team-logo-box {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .team-logo-box img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+  
+  .points-bar-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  
+  .points-track {
+    display: none;
+    width: 84px;
+    height: 6px;
+    background-color: var(--bg-inset);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  
+  @media (min-width: 640px) {
+    .points-track {
+      display: block;
+    }
+  }
+  
+  .points-fill {
+    height: 100%;
+    background-color: var(--team-color, var(--f1-red));
+  }
+  
+  .table-toggle-btn {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--bg-inset);
+    border-top: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+  
+  .table-toggle-btn:hover {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+  
+  /* ==========================================================================
+     INTRO DE SEMÁFOROS F1
+     ========================================================================== */
+  
+  .f1-intro {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-intro);
+    background-color: var(--bg-carbon);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    padding: var(--space-4);
+    cursor: pointer;
+    user-select: none;
+  }
+  
+  .f1-gantry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+  
+  @media (min-width: 640px) {
+    .f1-gantry {
+      gap: var(--space-5);
+      padding: var(--space-5) var(--space-6);
+    }
+  }
+  
+  .light-pod {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background-color: #09090d;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+  
+  .light-bulb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #2b2b36 0%, #0d0d12 75%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  
+  @media (min-width: 640px) {
+    .light-bulb {
+      width: 34px;
+      height: 34px;
+    }
+  }
+  
+  .light-bulb.on {
+    background: radial-gradient(circle at 35% 35%, #ff7370 0%, var(--f1-red) 50%, #8a0000 100%);
+    border-color: #ff4d4d;
+    box-shadow: 0 0 18px rgba(225, 6, 0, 0.9), 0 0 36px rgba(225, 6, 0, 0.45);
+  }
+  
+  .f1-intro-status {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--text-muted);
+  }
+  
+  /* ==========================================================================
+     MODAL DE COMANDOS (Ctrl+K)
+     ========================================================================== */
+  
+  .cmd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    background-color: rgba(10, 10, 16, 0.8);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12vh var(--space-4) var(--space-4);
+  }
+  
+  .cmd-dialog {
+    width: 100%;
+    max-width: 560px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  
+  .cmd-input {
+    width: 100%;
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--bg-inset);
+    border: none;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+  }
+  
+  .cmd-input:focus {
+    outline: none;
+  }
+  
+  .cmd-list {
+    max-height: 320px;
+    overflow-y: auto;
+    padding: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  
+  .cmd-item {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+  }
+  
+  .cmd-item:hover,
+  .cmd-item:focus-visible {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+  
+  .cmd-item-tag {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  
+  /* ==========================================================================
+     PÁGINA DEDICADA DE CIRCUITO
+     ========================================================================== */
+  
+  .circuit-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  
+  @media (min-width: 960px) {
+    .circuit-grid {
+      grid-template-columns: 1.65fr 1fr;
+    }
+  }
+  
+  .circuit-map-panel {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-height: 380px;
+  }
+  
+  .circuit-map-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  
+  .circuit-svg-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-block: var(--space-4);
+  }
+  
+  .circuit-specs-panel {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  
+  .specs-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+  
+  .spec-box {
+    padding: var(--space-4);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+  }
+  
+  .spec-box-center {
+    text-align: center;
+  }
+  
+  .spec-val-lg {
+    margin-top: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  /* Pulso discreto no indicador em direto */
+@keyframes live-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  
+  .live-dot {
+    animation: live-pulse 2s infinite ease-in-out;
+  }
+  
+  /* Legenda de compostos nos stints */
+  .stints-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+  }
+  
+  .stints-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  
+  .stints-legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  /* Intro: ocultar imediatamente se já vista ou com movimento reduzido + failsafe CSS */
+.intro-seen .f1-intro {
+  display: none !important;
+}
+
+@keyframes f1-intro-failsafe {
+  to {
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+  }
+}
+
+.f1-intro {
+  animation: f1-intro-failsafe 0.2s ease 3.5s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f1-intro {
+    display: none !important;
+  }
+}
+
+/* Botão kbd na navbar e estado ativo na paleta Ctrl+K */
+.cmd-trigger kbd {
+  padding: 0.1rem 0.35rem;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-secondary);
+}
+
+.cmd-item.is-active {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border-left: 2px solid var(--f1-red);
+}
+
+/* Traçado SVG na página de circuito */
+.circuit-svg {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  overflow: visible;
+}
+
+.track-ghost {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.track-glow {
+  fill: none;
+  stroke: var(--f1-red);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.5;
+  filter: blur(7px);
+}
+
+.track-main {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Barra de ações e idade da cache na telemetria */
+.telemetry-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cache-age-pill {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+/* B1: Programa do fim de semana na faixa Próxima Corrida */
+.next-race-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.weekend-schedule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.session-chip {
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-chip.is-next {
+  border-color: var(--f1-red);
+  background-color: var(--f1-red-soft);
+}
+
+.session-chip.is-past {
+  opacity: 0.55;
+}
+
+.session-chip-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.session-chip.is-next .session-chip-label {
+  color: var(--text-primary);
+}
+
+.session-chip-time {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* B2: Resultado completo do último GP e badge Volta Mais Rápida */
+.hero-full-results-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.badge-fastest {
+  background-color: rgba(179, 92, 255, 0.16);
+  border-color: rgba(179, 92, 255, 0.5);
+  color: var(--status-purple);
+}
+
+/* B4: Evolução do campeonato */
+.evolution-view {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.evolution-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* B5: Links de entidade e páginas de piloto/equipa */
+.table-entity-link {
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.table-entity-link:hover {
+  color: var(--f1-red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.profile-header-card {
+  padding: var(--space-6);
+  border-left: 4px solid var(--team-color, var(--f1-red));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+@media (min-width: 768px) {
+  .profile-header-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.profile-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2rem;
+  color: var(--text-muted);
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.profile-avatar--logo img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.profile-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(90px, 1fr));
+  gap: var(--space-3);
+}
+
+/* Fotos dos pilotos nos cartões do pódio (recorte de rosto e ombros) */
+.podium-photo {
+  position: absolute;
+  right: 4.5rem;
+  bottom: 0;
+  width: 108px;
+  height: 104px;
+  object-fit: cover;
+  object-position: 50% 0%;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 20%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 20%);
+}
+
+.podium-card--first .podium-photo {
+  right: 5.5rem;
+  width: 165px;
+  height: 160px;
+}
+
+@media (min-width: 900px) {
+  .podium-photo {
+    right: 5.5rem;
+    width: 122px;
+    height: 114px;
+  }
+
+  .podium-card--first .podium-photo {
+    right: 7rem;
+    width: 230px;
+    height: 230px;
+  }
+}
+
+.podium-header,
+.podium-driver {
+  z-index: 2;
+}
