@@ -1,55 +1,101 @@
-import { getCompoundColor } from '../data/teams.js';
-import {
-  escapeHtml,
-  formatLapTime,
-  formatSectorTime,
-  formatDelta,
-} from './formatters.js';
-import { renderEmptyState } from './states.js';
+import { escapeHtml } from './formatters.js';
+import { updateChartA11y } from './a11y.js';
 
 let lapChartInstance = null;
 
-function resolveDriverColor(driver, fallback) {
-  const raw = String(driver?.team_colour || '').trim();
-  if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
-    return raw.startsWith('#') ? raw : `#${raw}`;
-  }
-  return fallback;
+function formatLapTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 'N/D';
+  const mins = Math.floor(seconds / 60);
+  const rem = seconds - mins * 60;
+  const secStr = rem.toFixed(3).padStart(6, '0');
+  return mins > 0 ? `${mins}:${secStr}` : `${rem.toFixed(3)}s`;
+}
+
+function formatSector(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 'N/D';
+  return `${seconds.toFixed(3)}s`;
+}
+
+function formatDelta(seconds) {
+  if (!Number.isFinite(seconds)) return 'N/D';
+  const sign = seconds >= 0 ? '+' : '-';
+  return `${sign}${Math.abs(seconds).toFixed(3)}s`;
+}
+
+function normalizeColor(hex) {
+  if (!hex) return '#E10600';
+  const clean = String(hex).trim().replace(/^#/, '');
+  return /^[0-9a-fA-F]{6}$/.test(clean) ? `#${clean}` : '#E10600';
 }
 
 function getMedian(values) {
-  if (!values.length) return 0;
+  if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-function filterValidLaps(laps, hideOutliers) {
-  const clean = laps.filter(
-    (l) => typeof l.lap_duration === 'number' && Number.isFinite(l.lap_duration) && l.lap_duration > 0
+export function findBestLap(laps = []) {
+  const valid = laps.filter(
+    (l) => Number.isFinite(l.lap_duration) && l.lap_duration > 0 && !l.is_pit_out_lap
   );
-  if (!hideOutliers || !clean.length) return clean;
+  const pool = valid.length
+    ? valid
+    : laps.filter((l) => Number.isFinite(l.lap_duration) && l.lap_duration > 0);
 
-  const median = getMedian(clean.map((l) => l.lap_duration));
-  const limit = median * 1.07;
-  return clean.filter((l) => l.lap_duration <= limit);
+  if (!pool.length) return null;
+  return pool.reduce((best, cur) => (cur.lap_duration < best.lap_duration ? cur : best), pool[0]);
 }
 
-function getBestMetric(laps, field) {
-  const vals = laps
-    .map((l) => l[field])
-    .filter((v) => typeof v === 'number' && Number.isFinite(v) && v > 0);
-  if (!vals.length) return null;
-  return field === 'st_speed' ? Math.max(...vals) : Math.min(...vals);
+function computeDriverStats(laps = [], { hideOutliers = true, isQualifying = false } = {}) {
+  const validLaps = laps.filter((l) => Number.isFinite(l.lap_duration) && l.lap_duration > 0);
+  const bestLapObj = findBestLap(laps);
+  const bestLap = bestLapObj ? bestLapObj.lap_duration : null;
+
+  const s1Vals = laps
+    .map((l) => l.duration_sector_1)
+    .filter((v) => Number.isFinite(v) && v > 0);
+  const s2Vals = laps
+    .map((l) => l.duration_sector_2)
+    .filter((v) => Number.isFinite(v) && v > 0);
+  const s3Vals = laps
+    .map((l) => l.duration_sector_3)
+    .filter((v) => Number.isFinite(v) && v > 0);
+  const speeds = laps.map((l) => l.st_speed).filter((v) => Number.isFinite(v) && v > 0);
+
+  let chartLaps = validLaps;
+
+  if (isQualifying) {
+    // Na qualificacao, mantemos apenas voltas lancadas validas (sem out-laps nem in-laps lentas)
+    const flyingThreshold = bestLap ? bestLap * 1.12 : Infinity;
+    chartLaps = validLaps.filter((l) => !l.is_pit_out_lap && l.lap_duration <= flyingThreshold);
+    if (!chartLaps.length && bestLapObj) {
+      chartLaps = [bestLapObj];
+    }
+  } else if (hideOutliers && validLaps.length) {
+    const median = getMedian(validLaps.map((l) => l.lap_duration));
+    const cutoff = median ? median * 1.07 : Infinity;
+    chartLaps = validLaps.filter((l) => !l.is_pit_out_lap && l.lap_duration <= cutoff);
+  }
+
+  const avgPace =
+    !isQualifying && chartLaps.length
+      ? chartLaps.reduce((sum, l) => sum + l.lap_duration, 0) / chartLaps.length
+      : null;
+
+  return {
+    bestLapObj,
+    bestLap,
+    bestS1: s1Vals.length ? Math.min(...s1Vals) : null,
+    bestS2: s2Vals.length ? Math.min(...s2Vals) : null,
+    bestS3: s3Vals.length ? Math.min(...s3Vals) : null,
+    maxSpeed: speeds.length ? Math.max(...speeds) : null,
+    avgPace,
+    chartLaps,
+  };
 }
 
-function getAverageLap(laps) {
-  if (!laps.length) return null;
-  const sum = laps.reduce((acc, l) => acc + l.lap_duration, 0);
-  return sum / laps.length;
-}
-
-export function renderWeather(weatherList) {
+export function renderWeather(weatherList = []) {
   const trackEl = document.getElementById('wx-track');
   const airEl = document.getElementById('wx-air');
   const humEl = document.getElementById('wx-humidity');
@@ -62,99 +108,326 @@ export function renderWeather(weatherList) {
     airEl.textContent = '--°C';
     humEl.textContent = '--%';
     rainEl.textContent = 'N/D';
-    rainEl.className = 'weather-val';
+    rainEl.classList.remove('weather-dry', 'weather-wet');
     return;
   }
 
   const latest = weatherList[weatherList.length - 1];
-  const hasRain = Number(latest.rainfall) > 0;
+  const hadRain = weatherList.some((w) => Number(w.rainfall) > 0);
 
-  trackEl.textContent =
-    typeof latest.track_temperature === 'number' ? `${latest.track_temperature.toFixed(1)}°C` : '--°C';
-  airEl.textContent =
-    typeof latest.air_temperature === 'number' ? `${latest.air_temperature.toFixed(1)}°C` : '--°C';
-  humEl.textContent =
-    typeof latest.humidity === 'number' ? `${Math.round(latest.humidity)}%` : '--%';
+  trackEl.textContent = Number.isFinite(latest.track_temperature)
+    ? `${latest.track_temperature.toFixed(1)}°C`
+    : '--°C';
+  airEl.textContent = Number.isFinite(latest.air_temperature)
+    ? `${latest.air_temperature.toFixed(1)}°C`
+    : '--°C';
+  humEl.textContent = Number.isFinite(latest.humidity)
+    ? `${Math.round(latest.humidity)}%`
+    : '--%';
 
-  rainEl.textContent = hasRain ? 'CHUVA' : 'SECO';
-  rainEl.className = `weather-val ${hasRain ? 'weather-wet' : 'weather-dry'}`;
+  rainEl.classList.remove('weather-dry', 'weather-wet');
+  if (hadRain) {
+    rainEl.textContent = 'Chuva';
+    rainEl.classList.add('weather-wet');
+  } else {
+    rainEl.textContent = 'Seco';
+    rainEl.classList.add('weather-dry');
+  }
+}
+
+function extractSafetyCarPeriods(events = [], maxLap = 1) {
+  if (!Array.isArray(events) || !events.length) return [];
+
+  const sorted = [...events]
+    .filter((e) => Number.isFinite(Number(e.lap_number)) && Number(e.lap_number) > 0)
+    .sort((a, b) => new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime());
+
+  const periods = [];
+  let active = null;
+
+  for (const ev of sorted) {
+    const lap = Number(ev.lap_number);
+    const msg = String(ev.message || '').toUpperCase();
+    const isVsc = msg.includes('VIRTUAL SAFETY CAR') || msg.includes('VSC');
+    const isDeployed = msg.includes('DEPLOYED');
+    const isEnding =
+      msg.includes('ENDING') ||
+      msg.includes('IN THIS LAP') ||
+      msg.includes('TRACK CLEAR') ||
+      msg.includes('WITHDRAWN');
+
+    if (isDeployed) {
+      if (active) {
+        active.endLap = Math.max(active.startLap, lap);
+        periods.push(active);
+      }
+      active = { type: isVsc ? 'VSC' : 'SC', startLap: lap, endLap: lap };
+    } else if (isEnding) {
+      if (active) {
+        active.endLap = Math.max(active.startLap, lap);
+        periods.push(active);
+        active = null;
+      } else {
+        periods.push({ type: isVsc ? 'VSC' : 'SC', startLap: lap, endLap: lap });
+      }
+    }
+  }
+
+  if (active) {
+    active.endLap = Math.min(maxLap, active.startLap + 2);
+    periods.push(active);
+  }
+
+  return periods;
+}
+
+function getNearestLapIndex(allLaps, targetLap) {
+  if (!allLaps.length) return -1;
+  const exact = allLaps.indexOf(targetLap);
+  if (exact !== -1) return exact;
+
+  let closestIdx = 0;
+  let minDiff = Infinity;
+  for (let i = 0; i < allLaps.length; i += 1) {
+    const diff = Math.abs(allLaps[i] - targetLap);
+    if (diff < minDiff) {
+      minDiff = diff;
+      closestIdx = i;
+    }
+  }
+  return closestIdx;
+}
+
+function createRaceEventsPlugin({ allLaps, scPeriods, pitLaps1, pitLaps2, color1, color2 }) {
+  return {
+    id: 'apexRaceEvents',
+    beforeDatasetsDraw(chart) {
+      if (!scPeriods.length || !allLaps.length) return;
+      const { ctx, chartArea, scales } = chart;
+      const xScale = scales.x;
+      if (!xScale || !chartArea) return;
+
+      ctx.save();
+      for (const period of scPeriods) {
+        const startIdx = getNearestLapIndex(allLaps, period.startLap);
+        const endIdx = getNearestLapIndex(allLaps, period.endLap);
+        if (startIdx < 0 || endIdx < 0) continue;
+
+        const xStart = xScale.getPixelForValue(startIdx);
+        const xEnd = xScale.getPixelForValue(endIdx);
+        const minWidth = 10;
+        const left = Math.min(xStart, xEnd) - minWidth / 2;
+        const width = Math.max(minWidth, Math.abs(xEnd - xStart) + minWidth);
+
+        const isVsc = period.type === 'VSC';
+        ctx.fillStyle = isVsc ? 'rgba(255, 135, 0, 0.12)' : 'rgba(255, 196, 0, 0.14)';
+        ctx.fillRect(left, chartArea.top, width, chartArea.bottom - chartArea.top);
+
+        ctx.strokeStyle = isVsc ? '#FF8700' : '#FFC400';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(left, chartArea.top + 1);
+        ctx.lineTo(left + width, chartArea.top + 1);
+        ctx.stroke();
+
+        ctx.fillStyle = isVsc ? '#FF8700' : '#FFC400';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(period.type, left + width / 2, chartArea.top + 13);
+      }
+      ctx.restore();
+    },
+    afterDatasetsDraw(chart) {
+      if ((!pitLaps1.length && !pitLaps2.length) || !allLaps.length) return;
+      const { ctx, chartArea, scales } = chart;
+      const xScale = scales.x;
+      if (!xScale || !chartArea) return;
+
+      const drawPits = (laps, color, yOffset) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([3, 3]);
+
+        for (const lap of laps) {
+          const idx = getNearestLapIndex(allLaps, lap);
+          if (idx < 0) continue;
+          const x = xScale.getPixelForValue(idx);
+
+          ctx.beginPath();
+          ctx.moveTo(x, chartArea.top + 16);
+          ctx.lineTo(x, chartArea.bottom);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('BOX', x, chartArea.bottom - yOffset);
+          ctx.setLineDash([3, 3]);
+        }
+        ctx.restore();
+      };
+
+      drawPits(pitLaps1, color1, 6);
+      drawPits(pitLaps2, color2, 18);
+    },
+  };
+}
+
+function renderMarkersLegend({ scPeriods, pitLaps1, pitLaps2, driver1, driver2, color1, color2 }) {
+  const legendEl = document.getElementById('lap-chart-markers-legend');
+  if (!legendEl) return;
+
+  const hasSc = scPeriods.some((p) => p.type === 'SC');
+  const hasVsc = scPeriods.some((p) => p.type === 'VSC');
+  const hasPits1 = pitLaps1.length > 0;
+  const hasPits2 = pitLaps2.length > 0;
+
+  if (!hasSc && !hasVsc && !hasPits1 && !hasPits2) {
+    legendEl.innerHTML = '';
+    legendEl.classList.add('is-hidden');
+    return;
+  }
+
+  const items = [];
+  if (hasSc) {
+    items.push(
+      `<span class="marker-legend-item"><span class="marker-swatch marker-swatch--sc"></span>Safety Car</span>`
+    );
+  }
+  if (hasVsc) {
+    items.push(
+      `<span class="marker-legend-item"><span class="marker-swatch marker-swatch--vsc"></span>Virtual Safety Car</span>`
+    );
+  }
+  if (hasPits1) {
+    items.push(
+      `<span class="marker-legend-item"><span class="marker-swatch marker-swatch--pit" style="--swatch-color: ${color1};"></span>Boxes ${escapeHtml(driver1.name_acronym || '')} (${pitLaps1.length})</span>`
+    );
+  }
+  if (hasPits2) {
+    items.push(
+      `<span class="marker-legend-item"><span class="marker-swatch marker-swatch--pit" style="--swatch-color: ${color2};"></span>Boxes ${escapeHtml(driver2.name_acronym || '')} (${pitLaps2.length})</span>`
+    );
+  }
+
+  legendEl.classList.remove('is-hidden');
+  legendEl.innerHTML = items.join('');
+}
+
+function renderStints({ driver1, driver2, stints1 = [], stints2 = [] }) {
+  const stintsEl = document.getElementById('stints-container');
+  if (!stintsEl) return;
+
+  const compoundMeta = {
+    SOFT: { code: 'S', cls: 'stint-soft' },
+    MEDIUM: { code: 'M', cls: 'stint-medium' },
+    HARD: { code: 'H', cls: 'stint-hard' },
+    INTERMEDIATE: { code: 'I', cls: 'stint-inter' },
+    WET: { code: 'W', cls: 'stint-wet' },
+  };
+
+  const rows = [
+    { driver: driver1, stints: stints1 },
+    { driver: driver2, stints: stints2 },
+  ];
+
+  const maxLap = Math.max(
+    1,
+    ...rows.flatMap((r) => r.stints.map((s) => Number(s.lap_end) || 0))
+  );
+
+  const hasAny = rows.some((r) => r.stints.length > 0);
+  if (!hasAny) {
+    stintsEl.innerHTML = `<p class="section-subtitle">Sem dados de estratégia de pneus para esta sessão.</p>`;
+    return;
+  }
+
+  stintsEl.innerHTML = rows
+    .map(({ driver, stints }) => {
+      const code = escapeHtml(driver.name_acronym || `#${driver.driver_number}`);
+      if (!stints.length) {
+        return `
+          <div class="stint-row">
+            <span class="stint-driver">${code}</span>
+            <span class="section-subtitle">Sem stints registados</span>
+          </div>
+        `;
+      }
+
+      const bars = stints
+        .map((stint) => {
+          const laps = Math.max(
+            1,
+            (Number(stint.lap_end) || 0) - (Number(stint.lap_start) || 1) + 1
+          );
+          const pct = Math.max(4, (laps / maxLap) * 100);
+          const comp = String(stint.compound || 'UNKNOWN').toUpperCase();
+          const meta = compoundMeta[comp] || { code: '?', cls: 'stint-unknown' };
+          return `<div class="stint-bar ${meta.cls}" style="width: ${pct}%;" title="${escapeHtml(comp)}: ${laps} voltas">${meta.code} (${laps})</div>`;
+        })
+        .join('');
+
+      return `
+        <div class="stint-row">
+          <span class="stint-driver">${code}</span>
+          <div class="stint-track">${bars}</div>
+        </div>
+      `;
+    })
+    .join('');
 }
 
 export function renderTelemetryComparison({
   driver1,
   driver2,
-  laps1,
-  laps2,
-  stints1,
-  stints2,
-  hideOutliers,
+  laps1 = [],
+  laps2 = [],
+  stints1 = [],
+  stints2 = [],
+  pits1 = [],
+  pits2 = [],
+  safetyCarEvents = [],
+  hideOutliers = true,
+  sessionType = 'race',
 }) {
   const faceoffEl = document.getElementById('faceoff-container');
-  const stintsEl = document.getElementById('stints-container');
   const canvas = document.getElementById('lap-chart');
+  const chartNoteEl = document.getElementById('lap-chart-note');
 
-  const valid1 = filterValidLaps(laps1, hideOutliers);
-  const valid2 = filterValidLaps(laps2, hideOutliers);
+  const isQualifying = sessionType === 'qualifying';
+  const color1 = normalizeColor(driver1?.team_colour);
+  const rawColor2 = normalizeColor(driver2?.team_colour);
+  const sameTeam = color1.toLowerCase() === rawColor2.toLowerCase();
+  const color2 = sameTeam ? '#FFFFFF' : rawColor2;
 
-  if (!valid1.length && !valid2.length) {
-    renderEmptyState(faceoffEl, 'Sem voltas válidas disponíveis para os pilotos selecionados.');
-    renderEmptyState(stintsEl, 'Sem dados de stints disponíveis.');
-    if (lapChartInstance) {
-      lapChartInstance.destroy();
-      lapChartInstance = null;
-    }
-    return;
-  }
+  const stats1 = computeDriverStats(laps1, { hideOutliers, isQualifying });
+  const stats2 = computeDriverStats(laps2, { hideOutliers, isQualifying });
 
-  const color1 = resolveDriverColor(driver1, '#E10600');
-  let color2 = resolveDriverColor(driver2, '#38BDF8');
-  if (color1.toLowerCase() === color2.toLowerCase()) {
-    color2 = '#FFFFFF';
-  }
-
-  const stats1 = {
-    bestLap: getBestMetric(valid1, 'lap_duration'),
-    avgLap: getAverageLap(valid1),
-    s1: getBestMetric(valid1, 'duration_sector_1'),
-    s2: getBestMetric(valid1, 'duration_sector_2'),
-    s3: getBestMetric(valid1, 'duration_sector_3'),
-    speed: getBestMetric(valid1, 'st_speed'),
-  };
-
-  const stats2 = {
-    bestLap: getBestMetric(valid2, 'lap_duration'),
-    avgLap: getAverageLap(valid2),
-    s1: getBestMetric(valid2, 'duration_sector_1'),
-    s2: getBestMetric(valid2, 'duration_sector_2'),
-    s3: getBestMetric(valid2, 'duration_sector_3'),
-    speed: getBestMetric(valid2, 'st_speed'),
-  };
-
-  const avgDelta =
-    stats1.avgLap !== null && stats2.avgLap !== null ? stats1.avgLap - stats2.avgLap : null;
-
-  const fasterCode =
-    avgDelta === null
-      ? 'N/D'
-      : avgDelta < 0
-      ? escapeHtml(driver1.name_acronym)
-      : escapeHtml(driver2.name_acronym);
-
-  const renderDriverCard = (driver, stats, otherStats, color) => {
-    const code = escapeHtml(driver.name_acronym || `#${driver.driver_number}`);
-    const fullName = escapeHtml(driver.full_name || code);
-    const num = escapeHtml(driver.driver_number);
+  const renderDriverCard = (driver, own, other, borderColor) => {
+    const acronym = escapeHtml(driver.name_acronym || `#${driver.driver_number}`);
+    const fullName = escapeHtml(driver.full_name || '');
+    const num = escapeHtml(driver.driver_number || '');
     const photoSrc = `./assets/drivers/${encodeURIComponent(driver.name_acronym || '')}.png`;
 
-    const isBest = (mine, theirs, higherIsBetter = false) => {
-      if (mine === null) return '';
-      if (theirs === null) return 'metric-purple';
-      return (higherIsBetter ? mine > theirs : mine < theirs) ? 'metric-purple' : '';
-    };
+    const isLowerBest = (a, b) => Number.isFinite(a) && (!Number.isFinite(b) || a < b);
+    const isHigherBest = (a, b) => Number.isFinite(a) && (!Number.isFinite(b) || a > b);
+
+    const avgPaceBlock = isQualifying
+      ? ''
+      : `
+        <div class="driver-metric-box">
+          <span class="metric-label">Ritmo Médio</span>
+          <strong class="metric-val ${isLowerBest(own.avgPace, other.avgPace) ? 'is-best' : ''}">
+            ${formatLapTime(own.avgPace)}
+          </strong>
+        </div>
+      `;
 
     return `
-      <article class="panel driver-panel" style="--team-color: ${color};">
-        <div class="driver-head">
+      <article class="panel driver-card" style="--driver-color: ${borderColor};">
+        <div class="driver-card-head">
           <div class="driver-avatar">
             <img
               src="${photoSrc}"
@@ -166,103 +439,169 @@ export function renderTelemetryComparison({
             />
           </div>
           <div>
-            <div class="driver-code">${code}</div>
-            <div class="driver-fullname">${fullName}</div>
+            <h2 class="driver-card-code">${acronym}</h2>
+            <p class="driver-card-name">${fullName}</p>
           </div>
         </div>
 
-        <div class="driver-metrics">
-          <div class="metric-cell">
-            <div class="metric-label">Melhor Volta</div>
-            <div class="metric-val ${isBest(stats.bestLap, otherStats.bestLap)}">${formatLapTime(stats.bestLap)}</div>
+        <div class="driver-metrics-grid">
+          <div class="driver-metric-box">
+            <span class="metric-label">Melhor Volta</span>
+            <strong class="metric-val ${isLowerBest(own.bestLap, other.bestLap) ? 'is-best' : ''}">
+              ${formatLapTime(own.bestLap)}
+            </strong>
           </div>
-          <div class="metric-cell">
-            <div class="metric-label">Speed Trap</div>
-            <div class="metric-val ${isBest(stats.speed, otherStats.speed, true)}">${stats.speed ? `${Math.round(stats.speed)} km/h` : 'N/D'}</div>
+          <div class="driver-metric-box">
+            <span class="metric-label">Speed Trap</span>
+            <strong class="metric-val ${isHigherBest(own.maxSpeed, other.maxSpeed) ? 'is-best' : ''}">
+              ${Number.isFinite(own.maxSpeed) ? `${Math.round(own.maxSpeed)} km/h` : 'N/D'}
+            </strong>
           </div>
-          <div class="metric-cell">
-            <div class="metric-label">Setor 1</div>
-            <div class="metric-val ${isBest(stats.s1, otherStats.s1)}">${formatSectorTime(stats.s1)}</div>
+          <div class="driver-metric-box">
+            <span class="metric-label">Setor 1</span>
+            <strong class="metric-val ${isLowerBest(own.bestS1, other.bestS1) ? 'is-best' : ''}">
+              ${formatSector(own.bestS1)}
+            </strong>
           </div>
-          <div class="metric-cell">
-            <div class="metric-label">Setor 2</div>
-            <div class="metric-val ${isBest(stats.s2, otherStats.s2)}">${formatSectorTime(stats.s2)}</div>
+          <div class="driver-metric-box">
+            <span class="metric-label">Setor 2</span>
+            <strong class="metric-val ${isLowerBest(own.bestS2, other.bestS2) ? 'is-best' : ''}">
+              ${formatSector(own.bestS2)}
+            </strong>
           </div>
-          <div class="metric-cell">
-            <div class="metric-label">Setor 3</div>
-            <div class="metric-val ${isBest(stats.s3, otherStats.s3)}">${formatSectorTime(stats.s3)}</div>
+          <div class="driver-metric-box">
+            <span class="metric-label">Setor 3</span>
+            <strong class="metric-val ${isLowerBest(own.bestS3, other.bestS3) ? 'is-best' : ''}">
+              ${formatSector(own.bestS3)}
+            </strong>
           </div>
-          <div class="metric-cell">
-            <div class="metric-label">Ritmo Médio</div>
-            <div class="metric-val">${formatLapTime(stats.avgLap)}</div>
-          </div>
+          ${avgPaceBlock}
         </div>
       </article>
     `;
   };
 
   if (faceoffEl) {
-    faceoffEl.innerHTML = `
-      ${renderDriverCard(driver1, stats1, stats2, color1)}
-      <div class="panel delta-center">
-        <span class="section-kicker">Delta Médio</span>
-        <div class="delta-value">${formatDelta(avgDelta)}</div>
-        <span class="section-subtitle">Mais rápido: ${fasterCode}</span>
-      </div>
-      ${renderDriverCard(driver2, stats2, stats1, color2)}
-    `;
+    faceoffEl.classList.toggle('faceoff-grid--quali', isQualifying);
+
+    if (isQualifying) {
+      faceoffEl.innerHTML = `
+        ${renderDriverCard(driver1, stats1, stats2, color1)}
+        ${renderDriverCard(driver2, stats2, stats1, color2)}
+      `;
+    } else {
+      const hasBothPace = Number.isFinite(stats1.avgPace) && Number.isFinite(stats2.avgPace);
+      const avgDelta = hasBothPace ? Math.abs(stats1.avgPace - stats2.avgPace) : NaN;
+      const fasterCode = !hasBothPace
+        ? 'N/D'
+        : stats1.avgPace <= stats2.avgPace
+        ? escapeHtml(driver1.name_acronym || '')
+        : escapeHtml(driver2.name_acronym || '');
+
+      faceoffEl.innerHTML = `
+        ${renderDriverCard(driver1, stats1, stats2, color1)}
+        <div class="panel delta-center">
+          <span class="section-kicker">Delta Médio</span>
+          <div class="delta-value">${formatDelta(avgDelta)}</div>
+          <span class="section-subtitle">Mais rápido: ${fasterCode}</span>
+        </div>
+        ${renderDriverCard(driver2, stats2, stats1, color2)}
+      `;
+    }
 
     faceoffEl.querySelectorAll('img[data-fallback-text]').forEach((img) => {
-      img.addEventListener('error', () => {
-        img.replaceWith(document.createTextNode(img.dataset.fallbackText || ''));
-      }, { once: true });
+      img.addEventListener(
+        'error',
+        () => {
+          img.replaceWith(document.createTextNode(img.dataset.fallbackText || ''));
+        },
+        { once: true }
+      );
     });
   }
 
-  renderLapChart(canvas, { driver1, driver2, valid1, valid2, color1, color2 });
-  renderStints(stintsEl, { driver1, driver2, stints1, stints2 });
-}
+  renderStints({ driver1, driver2, stints1, stints2 });
 
-function renderLapChart(canvas, { driver1, driver2, valid1, valid2, color1, color2 }) {
+  if (chartNoteEl) {
+    if (isQualifying) {
+      chartNoteEl.textContent =
+        'Modo Qualificação: exibidas apenas voltas lançadas válidas (out-laps e in-laps excluídas).';
+      chartNoteEl.classList.remove('is-hidden');
+    } else {
+      chartNoteEl.textContent = '';
+      chartNoteEl.classList.add('is-hidden');
+    }
+  }
+
   if (!canvas || typeof Chart === 'undefined') return;
 
   if (lapChartInstance) {
     lapChartInstance.destroy();
+    lapChartInstance = null;
   }
 
-  const allLapNumbers = Array.from(
-    new Set([...valid1.map((l) => l.lap_number), ...valid2.map((l) => l.lap_number)])
-  ).sort((a, b) => a - b);
+  const map1 = new Map(stats1.chartLaps.map((l) => [Number(l.lap_number), l.lap_duration]));
+  const map2 = new Map(stats2.chartLaps.map((l) => [Number(l.lap_number), l.lap_duration]));
 
-  const map1 = new Map(valid1.map((l) => [l.lap_number, l.lap_duration]));
-  const map2 = new Map(valid2.map((l) => [l.lap_number, l.lap_duration]));
+  const allLaps = Array.from(new Set([...map1.keys(), ...map2.keys()])).sort((a, b) => a - b);
+  const maxLapNum = allLaps.length ? allLaps[allLaps.length - 1] : 1;
+
+  const scPeriods = isQualifying ? [] : extractSafetyCarPeriods(safetyCarEvents, maxLapNum);
+  const pitLaps1 = isQualifying
+    ? []
+    : pits1.map((p) => Number(p.lap_number)).filter((n) => Number.isFinite(n) && n > 0);
+  const pitLaps2 = isQualifying
+    ? []
+    : pits2.map((p) => Number(p.lap_number)).filter((n) => Number.isFinite(n) && n > 0);
+
+  renderMarkersLegend({
+    scPeriods,
+    pitLaps1,
+    pitLaps2,
+    driver1,
+    driver2,
+    color1,
+    color2,
+  });
+
+  const raceEventsPlugin = createRaceEventsPlugin({
+    allLaps,
+    scPeriods,
+    pitLaps1,
+    pitLaps2,
+    color1,
+    color2,
+  });
 
   lapChartInstance = new Chart(canvas, {
     type: 'line',
     data: {
-      labels: allLapNumbers.map((n) => `V${n}`),
+      labels: allLaps.map((n) => `V${n}`),
       datasets: [
         {
           label: driver1.name_acronym || `#${driver1.driver_number}`,
-          data: allLapNumbers.map((n) => map1.get(n) ?? null),
+          data: allLaps.map((n) => map1.get(n) ?? null),
           borderColor: color1,
           backgroundColor: color1,
-          borderWidth: 2,
-          pointRadius: 2,
-          pointHoverRadius: 5,
-          tension: 0.2,
-          spanGaps: true,
+          borderWidth: isQualifying ? 0 : 2.2,
+          showLine: !isQualifying,
+          pointRadius: isQualifying ? 5.5 : 2.5,
+          pointHoverRadius: 7,
+          spanGaps: !isQualifying,
+          tension: 0.18,
         },
         {
           label: driver2.name_acronym || `#${driver2.driver_number}`,
-          data: allLapNumbers.map((n) => map2.get(n) ?? null),
+          data: allLaps.map((n) => map2.get(n) ?? null),
           borderColor: color2,
           backgroundColor: color2,
-          borderWidth: 2,
-          pointRadius: 2,
-          pointHoverRadius: 5,
-          tension: 0.2,
-          spanGaps: true,
+          borderWidth: isQualifying ? 0 : 2.2,
+          borderDash: sameTeam && !isQualifying ? [6, 4] : [],
+          showLine: !isQualifying,
+          pointRadius: isQualifying ? 5.5 : 2.5,
+          pointHoverRadius: 7,
+          spanGaps: !isQualifying,
+          tension: 0.18,
         },
       ],
     },
@@ -303,65 +642,14 @@ function renderLapChart(canvas, { driver1, driver2, valid1, valid2, color1, colo
         },
       },
     },
+    plugins: [raceEventsPlugin],
   });
-}
 
-function renderStints(container, { driver1, driver2, stints1, stints2 }) {
-  if (!container) return;
-
-  const hasData = (stints1 && stints1.length) || (stints2 && stints2.length);
-  if (!hasData) {
-    renderEmptyState(container, 'Sem dados de estratégia de pneus para esta sessão.');
-    return;
-  }
-
-  const maxLap = Math.max(
-    1,
-    ...[...stints1, ...stints2].map((s) => Number(s.lap_end) || 0)
+  const c1 = driver1.name_acronym || `#${driver1.driver_number}`;
+  const c2 = driver2.name_acronym || `#${driver2.driver_number}`;
+  const modeText = isQualifying ? 'voltas lançadas de qualificação' : 'tempos por volta em corrida';
+  updateChartA11y(
+    canvas,
+    `Gráfico de ${modeText} entre ${c1} (melhor volta ${formatLapTime(stats1.bestLap)}) e ${c2} (melhor volta ${formatLapTime(stats2.bestLap)}).`
   );
-
-  const buildRow = (driver, stints) => {
-    const code = escapeHtml(driver.name_acronym || `#${driver.driver_number}`);
-    const segments = (stints || [])
-      .map((s) => {
-        const start = Number(s.lap_start) || 1;
-        const end = Number(s.lap_end) || start;
-        const laps = Math.max(1, end - start + 1);
-        const pct = (laps / maxLap) * 100;
-        const comp = escapeHtml((s.compound || 'N/D').toUpperCase());
-        const bg = getCompoundColor(comp);
-        const shortLabel = comp.charAt(0);
-        return `
-          <div
-            class="stint-seg"
-            style="width: ${pct}%; background-color: ${bg};"
-            title="${comp}: Voltas ${start} a ${end} (${laps} voltas)"
-          >
-            ${shortLabel} (${laps})
-          </div>
-        `;
-      })
-      .join('');
-
-    return `
-      <div class="stint-row">
-        <span class="font-mono" style="font-weight: 700;">${code}</span>
-        <div class="stint-bar">${segments || '<span class="section-subtitle" style="padding: 4px 8px;">Sem dados</span>'}</div>
-      </div>
-    `;
-  };
-
-  container.innerHTML = `
-    <div style="display: flex; flex-direction: column; gap: 12px;">
-      ${buildRow(driver1, stints1)}
-      ${buildRow(driver2, stints2)}
-    </div>
-    <div class="stints-legend" aria-label="Legenda de compostos">
-      <span class="stints-legend-item"><span class="stints-legend-swatch" style="background: ${getCompoundColor('SOFT')};"></span>SOFT</span>
-      <span class="stints-legend-item"><span class="stints-legend-swatch" style="background: ${getCompoundColor('MEDIUM')};"></span>MEDIUM</span>
-      <span class="stints-legend-item"><span class="stints-legend-swatch" style="background: ${getCompoundColor('HARD')};"></span>HARD</span>
-      <span class="stints-legend-item"><span class="stints-legend-swatch" style="background: ${getCompoundColor('INTERMEDIATE')};"></span>INTER</span>
-      <span class="stints-legend-item"><span class="stints-legend-swatch" style="background: ${getCompoundColor('WET')};"></span>WET</span>
-    </div>
-  `;
 }

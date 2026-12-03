@@ -1,5 +1,6 @@
 import { getTeamColor } from '../data/teams.js';
 import { formatPoints } from './formatters.js';
+import { updateChartA11y } from './a11y.js';
 
 let evolutionChartInstance = null;
 
@@ -140,4 +141,12 @@ export function renderChampionshipEvolution({
       },
     },
   });
+
+  const leader = datasets[0];
+  const leaderPts = leader?.data?.[leader.data.length - 1] ?? 0;
+  const modeLabel = mode === 'constructors' ? 'Construtores' : 'Pilotos';
+  updateChartA11y(
+    canvas,
+    `Gráfico de evolução de ${modeLabel} ao longo de ${labels.length} rondas. Líder: ${leader?.label || 'N/D'} com ${formatPoints(leaderPts)} pontos.`
+  );
 }

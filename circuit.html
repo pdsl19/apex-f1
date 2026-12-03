@@ -32,26 +32,17 @@
 
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.jolpi.ca https://raw.githubusercontent.com;"
+    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.jolpi.ca https://raw.githubusercontent.com;"
   />
 
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Circuito : APEX F1" />
-  <meta property="og:description" content="Traçado GPS oficial, comprimento, voltas, curvas e recorde de volta." />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap"
-    rel="stylesheet"
-  />
-
+  <link rel="stylesheet" href="./css/fonts.css" />
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/components.css" />
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="./js/vendor/gsap.min.js" defer></script>
+  <script src="./js/pwa.js" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
@@ -135,6 +126,28 @@
         </aside>
       </div>
     </section>
+  <section id="circuit-winners-section" class="section-block" aria-labelledby="circuit-winners-heading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Histórico Oficial</span>
+          <h2 id="circuit-winners-heading" class="section-title">Últimos 5 Vencedores</h2>
+        </div>
+        <span class="section-subtitle">Fonte: Jolpica F1 API</span>
+      </div>
+
+      <div id="circuit-winners-panel" class="panel" aria-live="polite"></div>
+    </section>
+  <section id="circuit-winners-section" class="section-block" aria-labelledby="circuit-winners-heading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Histórico Oficial</span>
+          <h2 id="circuit-winners-heading" class="section-title">Últimos 5 Vencedores</h2>
+        </div>
+        <span class="section-subtitle">Fonte: Jolpica F1 API</span>
+      </div>
+
+      <div id="circuit-winners-panel" class="panel" aria-live="polite"></div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -157,5 +170,6 @@
   </footer>
 
   <script type="module" src="./js/circuit-page.js"></script>
+  <script type="module" src="./js/circuit-winners.js"></script>
 </body>
 </html>

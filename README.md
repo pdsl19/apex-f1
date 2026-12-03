@@ -1,144 +1,40 @@
-# APEX F1
+# APEX // F1
 
-Painel web de Fórmula 1 com telemetria, calendário e classificações da época 2026. Projeto académico, 100% estático: HTML, CSS modular e JavaScript com módulos ES, sem frameworks e sem passo de build.
-
-> **Projeto não oficial.** Não é afiliado, associado nem apoiado pela Formula 1, pela FIA ou por qualquer equipa. F1 e nomes relacionados são marcas dos respetivos proprietários. Fotografias de pilotos e logótipos de equipas pertencem aos respetivos titulares.
-
-
-## Demonstração
-
-Site publicado: https://pdsl19.github.io/apex-f1/
+Portal editorial e centro de telemetria da época **2026 de Fórmula 1**, construído com **HTML5, CSS modular puro e ES Modules**, sem frameworks nem passos de build, 100% auto-hospedado e compatível com GitHub Pages.
 
 ## Funcionalidades
 
-**01 Último GP**
-- Resultado oficial do último Grande Prémio com pódio em layout assimétrico (vencedor em destaque).
-- Faixa do próximo GP com contagem decrescente no fuso Europe/Lisbon.
+- **Início (`index.html`)**: Pódio oficial do último Grande Prémio (com resultado completo expansível e indicação de Volta Mais Rápida), contagem decrescente e programa do fim de semana da próxima corrida em hora de Lisboa (`Europe/Lisbon`), resumo Top 5 de Pilotos e Construtores e acesso rápido ao Pit Wall.
+- **Calendário (`calendar.html`)**: Época 2026 completa com filtros (`Todas`, `Sprint`, `Próximas`, `Canceladas`), exportação de sessões em formato **`.ics`** (UTC / RFC 5545) e ligação direta à telemetria e à página de cada circuito.
+- **Classificação (`standings.html`)**: Tabelas de Pilotos e Construtores com barras proporcionais e gráfico interativo de **Evolução do Campeonato** (Top 5 Pilotos e Top 5 Construtores, incluindo pontos de Sprint).
+- **Telemetria / Pit Wall (`telemetry.html`)**:
+  - Modo **Corrida** e modo **Qualificação** (com filtragem automática de out-laps/in-laps em qualificação).
+  - Comparador Face-Off (melhor volta, Speed Trap, setores e ritmo médio) e condições meteorológicas em pista.
+  - Gráfico de tempos por volta com filtro de outliers (`>107%`), **marcadores de paragens nas boxes**, faixas de **Safety Car / VSC** e estratégia de pneus (stints).
+  - Separador **Velocidade (Melhor Volta)** com carregamento sob pedido a partir de `/car_data`.
+  - Partilha direta de comparações por URL e indicador da idade real dos dados em cache.
+- **Páginas de Detalhe**: Circuito (`circuit.html`, com traçado GeoJSON animado e últimos 5 vencedores), Piloto (`driver.html`) e Equipa (`team.html`).
+- **Navegação, Offline e Acessibilidade**: Paleta de comandos rápida (`Ctrl+K`), View Transitions, navegação por teclado nos separadores (`role="tablist"`), resumos acessíveis nos gráficos, cache SWR (`localStorage`) e Service Worker (`sw.js`) com versionamento (`CACHE_VERSION`).
 
-**02 Telemetria (Pit Wall)**
-- Comparador de ritmo entre dois pilotos de qualquer corrida já disputada: melhor volta, ritmo médio, setores S1, S2 e S3 (o mais rápido a roxo), speed trap e delta médio.
-- Gráfico de tempos por volta (Chart.js) com filtro para ocultar voltas lentas (acima de 107% da mediana: Safety Car, boxes).
-- Meteorologia em pista (asfalto, ar, humidade, seco ou chuva).
-- Estratégia de pneus por stints, com legenda de compostos.
-- Estado da comparação no URL (`?gp=...&d1=...&d2=...`) e botão para copiar o link.
+## Arquitetura
 
-**03 Calendário 2026**
-- Filtros: Todas, Sprint, Próximas e Canceladas.
-- Fins de semana Sprint assinalados e rondas canceladas identificadas.
-- Atalhos para a página do circuito e para a telemetria da corrida.
+- **HTML multipágina**: `index.html`, `calendar.html`, `standings.html`, `telemetry.html`, `circuit.html`, `driver.html`, `team.html`.
+- **CSS modular**: `css/fonts.css`, `css/tokens.css`, `css/base.css`, `css/layout.css`, `css/components.css`.
+- **JavaScript (ES Modules)**:
+  - `js/api/`: `client.js` (SWR, deduplicação, timeout, retry), `jolpica.js`, `openf1.js`, `tracks.js`.
+  - `js/ui/`: `hero.js`, `calendar.js`, `ics.js`, `standings.js`, `championship-chart.js`, `telemetry.js`, `speed-trace.js`, `command-palette.js`, `a11y.js`, `formatters.js`, `states.js`.
+  - `js/vendor/`: bibliotecas auto-hospedadas (`Chart.js`, `GSAP`, `ScrollTrigger`, `Lenis`).
+  - `sw.js` e `js/pwa.js`: cache offline controlada por `CACHE_VERSION`.
 
-**04 Classificação**
-- Pilotos e Construtores, com barras proporcionais de pontos e cores das equipas.
-- Grelha completa expansível nos pilotos.
+## Fontes de Dados
 
-**Página de circuito**
-- Traçado real do circuito em SVG animado com GSAP (GeoJSON do repositório `bacinger/f1-circuits`) e ficha técnica: comprimento, voltas, curvas, zonas e recorde de volta.
+- [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) — resultados, classificações, calendário e histórico de circuitos.
+- [OpenF1 API](https://openf1.org/) — sessões, voltas, setores, stints, boxes, controlo de corrida, meteorologia e dados de velocidade.
+- [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) — geometria GeoJSON dos circuitos.
 
-**Experiência**
-- Paleta de comandos com `Ctrl+K` (secções e circuitos), com navegação por teclado.
-- Intro de semáforos F1 (uma vez por sessão, no máximo 3 segundos, pode ser saltada).
-- Scroll suave (Lenis), revelações ao scroll (GSAP ScrollTrigger) e transições entre páginas (View Transitions API, em browsers compatíveis).
-- Relógio em direto de Lisboa.
+## Correr Localmente
 
-## Fontes de dados
-
-| Fonte | Utilização | Endpoints principais |
-| --- | --- | --- |
-| [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) (compatível com Ergast) | Classificações, resultados, calendário | `/current/driverStandings.json`, `/current/constructorStandings.json`, `/current/last/results.json`, `/current.json` |
-| [OpenF1 API](https://openf1.org/) | Telemetria e sessões | `/sessions`, `/drivers`, `/weather`, `/laps`, `/stints` |
-| [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) | Traçados dos circuitos (GeoJSON) | `circuits/{ficheiro}.geojson` |
-
-Não são usadas chaves de API nem existe backend. Todos os pedidos são feitos diretamente pelo browser.
-
-## Estrutura do projeto
-
-```text
-.
-├── index.html                # Página principal (4 secções)
-├── circuit.html              # Página de circuito (?id=<circuitId>)
-├── css/
-│   ├── tokens.css            # Variáveis: cores, tipografia, espaçamento, motion
-│   ├── base.css              # Reset, acessibilidade, View Transitions
-│   ├── layout.css            # Grelha, navbar, secções numeradas, rodapé
-│   └── components.css        # Cartões, tabelas, gráficos, intro, paleta Ctrl+K
-├── js/
-│   ├── intro-guard.js        # Evita o flash da intro em sessões já vistas
-│   ├── main.js               # Orquestração da página principal
-│   ├── circuit-page.js       # Orquestração da página de circuito
-│   ├── api/
-│   │   ├── client.js         # Fetch com cache, timeout, retry e deduplicação
-│   │   ├── jolpica.js        # Endpoints da Jolpica
-│   │   ├── openf1.js         # Endpoints da OpenF1
-│   │   └── tracks.js         # GeoJSON para caminho SVG
-│   ├── data/
-│   │   ├── teams.js          # Cores das equipas e dos compostos de pneus
-│   │   └── circuits.js       # Metadados dos circuitos, Sprint e rondas canceladas
-│   ├── ui/
-│   │   ├── formatters.js     # Tempos, datas (Europe/Lisbon), escape de HTML
-│   │   ├── states.js         # Estados: skeleton, vazio, erro e sucesso
-│   │   ├── hero.js           # Último GP, pódio e contagem decrescente
-│   │   ├── telemetry.js      # Meteorologia, Face-Off, gráfico e stints
-│   │   ├── calendar.js       # Calendário e filtros
-│   │   ├── standings.js      # Classificações
-│   │   └── command-palette.js
-│   └── motion/
-│       └── animations.js     # Lenis, GSAP, intro, scroll spy
-└── assets/
-    ├── drivers/              # {ACRONIMO}.png  (ex.: NOR.png)
-    └── teams/                # {constructorId}.png  (ex.: mclaren.png)
-```
-
-## Correr localmente
-
-O projeto usa módulos ES (`import` e `export`), por isso **não funciona abrindo o `index.html` com duplo clique** (`file://`). É preciso um servidor local:
+Por usar ES Modules e Service Worker, abre o projeto através de um servidor HTTP local (ex.: extensão **Live Server** no VS Code ou Python):
 
 ```bash
-# Clonar o repositório
-git clone https://github.com/pdsl19/apex-f1.git
-cd apex-f1
-
-# Opção 1: Python
 python -m http.server 5500
-# abrir http://127.0.0.1:5500/
-
-# Opção 2: VS Code
-# Extensão "Live Server" e botão "Go Live"
-```
-
-## Publicar no GitHub Pages
-
-1. Fazer push do projeto para o repositório.
-2. Em **Settings > Pages**, escolher **Deploy from a branch**, branch `main` e pasta `/ (root)`.
-3. Aguardar a publicação e abrir o URL indicado.
-
-Atenção: o GitHub Pages distingue maiúsculas de minúsculas nos nomes de ficheiros e o Windows não. Confirma que `assets/drivers/NOR.png` está escrito exatamente assim no repositório.
-
-## Decisões técnicas
-
-- **Sem frameworks nem build.** Compatível com GitHub Pages, fácil de ler e de manter.
-- **CSS modular com tokens.** Paleta F1 (carbon `#15151E`, vermelho `#E10600`), cores das equipas usadas apenas em dados.
-- **Camada de API única.** `client.js` concentra cache (memória e `localStorage`, com revalidação em segundo plano), timeout, retry com backoff e deduplicação de pedidos em simultâneo. Erros 4xx não são repetidos.
-- **Quatro estados em todas as vistas de dados:** carregamento (skeleton), vazio, erro com "Tentar de novo" e sucesso.
-- **Segurança.** Todo o texto vindo de APIs é escapado antes de entrar no HTML, existe Content-Security-Policy e as bibliotecas externas têm versão fixa.
-- **Acessibilidade.** Skip link, foco visível, navegação por teclado, contraste AA e `prefers-reduced-motion` respeitado.
-- **Bibliotecas** (versões fixas): Chart.js 4.4.7, GSAP e ScrollTrigger 3.12.5, Lenis 1.1.18.
-
-## Limitações conhecidas
-
-- A telemetria só existe para corridas já disputadas e depende da disponibilidade de dados na OpenF1. Sessões sem dados mostram o estado vazio.
-- As APIs são de terceiros e têm limites de pedidos e eventuais atrasos na atualização dos dados.
-- As transições entre páginas (View Transitions) só funcionam em browsers baseados em Chromium. Nos restantes a navegação é normal.
-- Os dados de zonas por circuito e os recordes de volta são guardados localmente e podem ficar desatualizados.
-
-## Roadmap
-
-- Programa do fim de semana na faixa "Próxima Corrida" e botão "Adicionar ao calendário" (.ics).
-- Resultado completo do último GP e gráfico de evolução do campeonato.
-- Páginas de piloto e de equipa.
-- Marcadores de boxes e Safety Car no gráfico, traçado de velocidade e comparação na qualificação.
-- Vencedores anteriores na página de circuito.
-- Fontes e bibliotecas locais e service worker para funcionamento offline.
-
-## Créditos
-
-Desenvolvido por Pedro Lopes. Dados: Jolpica F1 API, OpenF1 API e bacinger/f1-circuits. Fontes: Barlow Condensed, Inter e JetBrains Mono (licença SIL OFL).

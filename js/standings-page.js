@@ -9,7 +9,8 @@ import {
   import { renderDriverStandings, renderConstructorStandings } from './ui/standings.js';
   import { renderChampionshipEvolution } from './ui/championship-chart.js';
   import { initNavbarUX } from './motion/animations.js';
-  import { initCommandPalette } from './ui/command-palette.js';
+import { initCommandPalette } from './ui/command-palette.js';
+import { initAccessibleTabs } from './ui/a11y.js';
   
   const state = {
     driverStandings: [],
@@ -220,8 +221,9 @@ import {
   function init() {
     startLisbonClock();
     initNavbarUX();
-    initCommandPalette();
-    bindEvents();
+  initCommandPalette();
+  initAccessibleTabs();
+  bindEvents();
   
     const hash = window.location.hash.replace('#', '').toLowerCase();
     if (hash === 'constructors' || hash === 'evolution') {

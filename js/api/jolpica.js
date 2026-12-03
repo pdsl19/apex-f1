@@ -140,3 +140,14 @@ export function getSeasonAllResults(options = {}) {
 export function getSeasonAllSprintResults(options = {}) {
   return fetchAllPaginatedRaces('/current/sprint.json', options);
 }
+
+export function getCircuitWinners(circuitId, options = {}) {
+  return fetchJolpica(
+    `/circuits/${encodeURIComponent(circuitId)}/results/1.json?limit=100`,
+    (json) => {
+      const races = json.MRData?.RaceTable?.Races || [];
+      return [...races].sort((a, b) => Number(b.season) - Number(a.season)).slice(0, 5);
+    },
+    options
+  );
+}

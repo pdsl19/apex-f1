@@ -2,23 +2,38 @@ import { getOldestCacheTimestamp } from './api/client.js';
 import {
   getTelemetryUrls,
   getRaceSessions,
+  getQualifyingSessions,
   getSessionDrivers,
   getSessionWeather,
   getDriverLaps,
   getDriverStints,
+  getDriverPits,
+  getSafetyCarEvents,
+  getDriverCarData,
 } from './api/openf1.js';
 import { escapeHtml, formatLisbonClock, formatCacheAge } from './ui/formatters.js';
 import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
-import { renderWeather, renderTelemetryComparison } from './ui/telemetry.js';
+import { renderWeather, renderTelemetryComparison, findBestLap } from './ui/telemetry.js';
+import {
+  getLapTimeWindow,
+  renderSpeedTrace,
+  destroySpeedTraceChart,
+} from './ui/speed-trace.js';
 import { initNavbarUX } from './motion/animations.js';
 import { initCommandPalette } from './ui/command-palette.js';
+import { initAccessibleTabs } from './ui/a11y.js';
+import { initAccessibleTabs } from './ui/a11y.js';
 
 const state = {
+  sessionType: 'race',
+  activeChartTab: 'laps',
   sessions: [],
   sessionDrivers: [],
   selectedSessionKey: null,
+  selectedCountry: null,
   preferredDrivers: [null, null],
   lastComparison: null,
+  speedTraceKey: null,
 };
 
 function startLisbonClock() {
@@ -38,7 +53,9 @@ function startLisbonClock() {
 
 function readTelemetryUrlParams() {
   const params = new URLSearchParams(window.location.search);
+  const rawType = (params.get('type') || '').toLowerCase();
   return {
+    type: rawType === 'qualifying' ? 'qualifying' : 'race',
     gp: params.get('gp') ? Number(params.get('gp')) : null,
     d1: (params.get('d1') || '').toUpperCase() || null,
     d2: (params.get('d2') || '').toUpperCase() || null,
@@ -52,6 +69,11 @@ function syncTelemetryUrl(sessionKey, driver1, driver2) {
   const url = new URL(window.location.href);
   url.searchParams.delete('date');
   url.searchParams.delete('country');
+  if (state.sessionType === 'qualifying') {
+    url.searchParams.set('type', 'qualifying');
+  } else {
+    url.searchParams.delete('type');
+  }
   url.searchParams.set('gp', String(sessionKey));
   url.searchParams.set('d1', driver1.name_acronym || String(driver1.driver_number));
   url.searchParams.set('d2', driver2.name_acronym || String(driver2.driver_number));
@@ -61,25 +83,41 @@ function syncTelemetryUrl(sessionKey, driver1, driver2) {
 function updateTelemetryCacheAge(sessionKey, num1, num2) {
   const el = document.getElementById('cache-age-indicator');
   if (!el || !sessionKey || !num1 || !num2) return;
-  const urls = getTelemetryUrls(sessionKey, num1, num2);
+  const urls = getTelemetryUrls(sessionKey, num1, num2, state.sessionType);
   const oldestTs = getOldestCacheTimestamp(urls);
   el.textContent = oldestTs ? formatCacheAge(oldestTs) : '';
 }
 
+function updateSessionTypeUI() {
+  const raceBtn = document.getElementById('session-type-race');
+  const qualiBtn = document.getElementById('session-type-quali');
+  const filterWrap = document.getElementById('filter-outliers-wrap');
+  const isQuali = state.sessionType === 'qualifying';
+
+  raceBtn?.classList.toggle('is-active', !isQuali);
+  raceBtn?.setAttribute('aria-pressed', String(!isQuali));
+  qualiBtn?.classList.toggle('is-active', isQuali);
+  qualiBtn?.setAttribute('aria-pressed', String(isQuali));
+  filterWrap?.classList.toggle('is-hidden', isQuali);
+}
+
 function resolveInitialSession(completed, urlState) {
-  if (urlState.gp && completed.some((s) => Number(s.session_key) === urlState.gp)) {
+  if (urlState?.gp && completed.some((s) => Number(s.session_key) === urlState.gp)) {
     return { key: urlState.gp, notFoundMessage: null };
   }
 
-  if (urlState.date || urlState.country) {
-    const byDate = urlState.date
-      ? completed.find((s) => (s.date_start || '').slice(0, 10) === urlState.date)
+  const targetCountry = urlState?.country || state.selectedCountry;
+  const targetDate = urlState?.date || null;
+
+  if (targetDate || targetCountry) {
+    const byDate = targetDate
+      ? completed.find((s) => (s.date_start || '').slice(0, 10) === targetDate)
       : null;
 
     const byCountry =
-      !byDate && urlState.country
+      !byDate && targetCountry
         ? completed.find((s) =>
-            (s.country_name || '').toLowerCase().includes(urlState.country.toLowerCase())
+            (s.country_name || '').toLowerCase().includes(targetCountry.toLowerCase())
           )
         : null;
 
@@ -90,23 +128,32 @@ function resolveInitialSession(completed, urlState) {
 
     return {
       key: Number(completed[0].session_key),
-      notFoundMessage: 'Telemetria indisponível para a corrida pedida. A mostrar o GP mais recente.',
+      notFoundMessage: 'Sessão indisponível para o GP pedido. A mostrar o GP mais recente.',
     };
   }
 
   return { key: Number(completed[0].session_key), notFoundMessage: null };
 }
 
-async function loadTelemetrySessions(forceRefresh = false) {
+async function loadTelemetrySessions(forceRefresh = false, urlOverride = null) {
   const raceSelect = document.getElementById('race-select');
   const statusEl = document.getElementById('telemetry-status');
   const faceoffEl = document.getElementById('faceoff-container');
 
   if (!raceSelect) return;
-  if (statusEl) statusEl.textContent = 'A carregar sessões...';
+  updateSessionTypeUI();
+  if (statusEl) {
+    statusEl.textContent =
+      state.sessionType === 'qualifying'
+        ? 'A carregar sessões de qualificação...'
+        : 'A carregar sessões de corrida...';
+  }
+
+  const fetchSessions =
+    state.sessionType === 'qualifying' ? getQualifyingSessions : getRaceSessions;
 
   try {
-    const sessions = await getRaceSessions(2026, {
+    const sessions = await fetchSessions(2026, {
       forceRefresh,
       onRevalidate: (fresh) => {
         const now = Date.now();
@@ -119,7 +166,7 @@ async function loadTelemetrySessions(forceRefresh = false) {
           raceSelect.innerHTML = freshCompleted
             .map(
               (s) =>
-                `<option value="${s.session_key}" data-date="${escapeHtml((s.date_start || '').slice(0, 10))}">${escapeHtml(s.country_name)} : ${escapeHtml(s.circuit_short_name)}</option>`
+                `<option value="${s.session_key}" data-country="${escapeHtml(s.country_name || '')}" data-date="${escapeHtml((s.date_start || '').slice(0, 10))}">${escapeHtml(s.country_name)} : ${escapeHtml(s.circuit_short_name)}</option>`
             )
             .join('');
           raceSelect.value = currentVal;
@@ -133,25 +180,24 @@ async function loadTelemetrySessions(forceRefresh = false) {
 
     if (!completed.length) {
       raceSelect.innerHTML = `<option value="">Sem sessões disponíveis</option>`;
-      renderEmptyState(faceoffEl, 'Ainda não existem sessões de corrida disponíveis na OpenF1.');
+      renderEmptyState(faceoffEl, 'Ainda não existem sessões deste tipo disponíveis na OpenF1.');
       return;
     }
 
     raceSelect.innerHTML = completed
       .map(
         (s) =>
-          `<option value="${s.session_key}" data-date="${escapeHtml((s.date_start || '').slice(0, 10))}">${escapeHtml(s.country_name)} : ${escapeHtml(s.circuit_short_name)}</option>`
+          `<option value="${s.session_key}" data-country="${escapeHtml(s.country_name || '')}" data-date="${escapeHtml((s.date_start || '').slice(0, 10))}">${escapeHtml(s.country_name)} : ${escapeHtml(s.circuit_short_name)}</option>`
       )
       .join('');
 
-    const urlState = readTelemetryUrlParams();
-    const { key, notFoundMessage } = resolveInitialSession(completed, urlState);
+    const { key, notFoundMessage } = resolveInitialSession(completed, urlOverride);
 
     raceSelect.value = String(key);
-    await loadSession(key, urlState, notFoundMessage);
+    await loadSession(key, urlOverride, notFoundMessage);
   } catch {
     renderErrorState(faceoffEl, 'Não foi possível carregar as sessões de telemetria.', () =>
-      loadTelemetrySessions(true)
+      loadTelemetrySessions(true, urlOverride)
     );
     if (statusEl) statusEl.textContent = 'Erro ao carregar sessões';
   }
@@ -164,8 +210,13 @@ async function loadSession(sessionKey, urlOverride = null, customNotice = null) 
   const faceoffEl = document.getElementById('faceoff-container');
 
   state.selectedSessionKey = sessionKey;
+  const currentSessionObj = state.sessions.find((s) => Number(s.session_key) === Number(sessionKey));
+  if (currentSessionObj?.country_name) {
+    state.selectedCountry = currentSessionObj.country_name;
+  }
+
   if (statusEl) statusEl.textContent = 'A carregar pilotos e meteorologia...';
-  renderSkeleton(faceoffEl, 3, 120);
+  renderSkeleton(faceoffEl, state.sessionType === 'qualifying' ? 2 : 3, 120);
 
   try {
     const [drivers, weather] = await Promise.all([
@@ -249,19 +300,43 @@ async function runComparison(customNotice = null) {
 
   if (!driver1 || !driver2 || !state.selectedSessionKey) return;
 
+  const isRace = state.sessionType === 'race';
   if (statusEl) statusEl.textContent = 'A carregar voltas e stints...';
-  renderSkeleton(faceoffEl, 3, 120);
+  renderSkeleton(faceoffEl, isRace ? 3 : 2, 120);
   renderSkeleton(stintsEl, 2, 32);
 
   try {
-    const [laps1, laps2, stints1, stints2] = await Promise.all([
+    const requests = [
       getDriverLaps(state.selectedSessionKey, num1),
       getDriverLaps(state.selectedSessionKey, num2),
       getDriverStints(state.selectedSessionKey, num1),
       getDriverStints(state.selectedSessionKey, num2),
-    ]);
+    ];
 
-    state.lastComparison = { driver1, driver2, laps1, laps2, stints1, stints2 };
+    if (isRace) {
+      requests.push(
+        getDriverPits(state.selectedSessionKey, num1).catch(() => []),
+        getDriverPits(state.selectedSessionKey, num2).catch(() => []),
+        getSafetyCarEvents(state.selectedSessionKey).catch(() => [])
+      );
+    }
+
+    const [laps1, laps2, stints1, stints2, pits1 = [], pits2 = [], safetyCarEvents = []] =
+      await Promise.all(requests);
+
+    state.lastComparison = {
+      driver1,
+      driver2,
+      laps1,
+      laps2,
+      stints1,
+      stints2,
+      pits1,
+      pits2,
+      safetyCarEvents,
+      sessionType: state.sessionType,
+    };
+    state.speedTraceKey = null;
 
     renderTelemetryComparison({
       ...state.lastComparison,
@@ -271,6 +346,10 @@ async function runComparison(customNotice = null) {
     syncTelemetryUrl(state.selectedSessionKey, driver1, driver2);
     updateTelemetryCacheAge(state.selectedSessionKey, num1, num2);
     if (statusEl) statusEl.textContent = customNotice || 'Telemetria sincronizada';
+
+    if (state.activeChartTab === 'speed') {
+      await loadSpeedTrace();
+    }
   } catch {
     renderErrorState(faceoffEl, 'Erro ao obter voltas dos pilotos na OpenF1.', () =>
       runComparison()
@@ -279,7 +358,144 @@ async function runComparison(customNotice = null) {
   }
 }
 
+async function loadSpeedTrace(forceRefresh = false) {
+  const stateEl = document.getElementById('speed-trace-state');
+  const summaryEl = document.getElementById('speed-trace-summary');
+  const canvasWrap = document.getElementById('speed-canvas-wrap');
+  const canvas = document.getElementById('speed-chart');
+
+  if (!state.lastComparison || !state.selectedSessionKey) {
+    canvasWrap?.classList.add('is-hidden');
+    renderEmptyState(stateEl, 'Seleciona primeiro dois pilotos para ver o traçado de velocidade.');
+    return;
+  }
+
+  const { driver1, driver2, laps1, laps2 } = state.lastComparison;
+  const traceKey = `${state.selectedSessionKey}:${driver1.driver_number}:${driver2.driver_number}`;
+
+  if (!forceRefresh && state.speedTraceKey === traceKey) {
+    return;
+  }
+
+  const best1 = findBestLap(laps1);
+  const best2 = findBestLap(laps2);
+  const win1 = getLapTimeWindow(best1);
+  const win2 = getLapTimeWindow(best2);
+
+  if (summaryEl) summaryEl.innerHTML = '';
+  canvasWrap?.classList.add('is-hidden');
+  destroySpeedTraceChart();
+
+  if (!win1 && !win2) {
+    renderEmptyState(
+      stateEl,
+      'Não existem marcas temporais suficientes nas melhores voltas para obter a velocidade.'
+    );
+    return;
+  }
+
+  renderSkeleton(stateEl, 2, 120);
+
+  try {
+    const [carData1, carData2] = await Promise.all([
+      win1
+        ? getDriverCarData(
+            state.selectedSessionKey,
+            driver1.driver_number,
+            win1.startIso,
+            win1.endIso,
+            { forceRefresh }
+          )
+        : Promise.resolve([]),
+      win2
+        ? getDriverCarData(
+            state.selectedSessionKey,
+            driver2.driver_number,
+            win2.startIso,
+            win2.endIso,
+            { forceRefresh }
+          )
+        : Promise.resolve([]),
+    ]);
+
+    if (!carData1.length && !carData2.length) {
+      renderEmptyState(stateEl, 'A OpenF1 não devolveu dados de velocidade para estas voltas.');
+      return;
+    }
+
+    if (stateEl) stateEl.innerHTML = '';
+    canvasWrap?.classList.remove('is-hidden');
+
+    const rendered = renderSpeedTrace({
+      canvas,
+      summaryEl,
+      driver1,
+      driver2,
+      carData1,
+      carData2,
+      window1: win1,
+      window2: win2,
+      lapNum1: best1?.lap_number || '-',
+      lapNum2: best2?.lap_number || '-',
+    });
+
+    if (!rendered) {
+      canvasWrap?.classList.add('is-hidden');
+      renderEmptyState(stateEl, 'Sem amostras de velocidade válidas para desenhar o gráfico.');
+      return;
+    }
+
+    state.speedTraceKey = traceKey;
+  } catch {
+    canvasWrap?.classList.add('is-hidden');
+    renderErrorState(stateEl, 'Não foi possível carregar o traçado de velocidade na OpenF1.', () =>
+      loadSpeedTrace(true)
+    );
+  }
+}
+
+function switchChartTab(tab) {
+  state.activeChartTab = tab;
+  const lapsTabBtn = document.getElementById('chart-tab-laps');
+  const speedTabBtn = document.getElementById('chart-tab-speed');
+  const lapsPanel = document.getElementById('laps-chart-panel');
+  const speedPanel = document.getElementById('speed-chart-panel');
+  const noteEl = document.getElementById('lap-chart-note');
+
+  const isSpeed = tab === 'speed';
+  lapsTabBtn?.classList.toggle('is-active', !isSpeed);
+  lapsTabBtn?.setAttribute('aria-selected', String(!isSpeed));
+  speedTabBtn?.classList.toggle('is-active', isSpeed);
+  speedTabBtn?.setAttribute('aria-selected', String(isSpeed));
+
+  lapsPanel?.classList.toggle('is-hidden', isSpeed);
+  speedPanel?.classList.toggle('is-hidden', !isSpeed);
+  if (noteEl && isSpeed) noteEl.classList.add('is-hidden');
+  if (noteEl && !isSpeed && state.sessionType === 'qualifying') {
+    noteEl.classList.remove('is-hidden');
+  }
+
+  if (isSpeed) {
+    loadSpeedTrace();
+  }
+}
+
 function bindEvents() {
+  document.getElementById('session-type-race')?.addEventListener('click', () => {
+    if (state.sessionType === 'race') return;
+    state.sessionType = 'race';
+    loadTelemetrySessions(false);
+  });
+
+  document.getElementById('session-type-quali')?.addEventListener('click', () => {
+    if (state.sessionType === 'qualifying') return;
+    state.sessionType = 'qualifying';
+    loadTelemetrySessions(false);
+  });
+
+  document.getElementById('chart-tab-laps')?.addEventListener('click', () => switchChartTab('laps'));
+  document.getElementById('chart-tab-speed')?.addEventListener('click', () => switchChartTab('speed'));
+
   document.getElementById('race-select')?.addEventListener('change', (e) => {
     const key = Number(e.target.value);
     if (key) loadSession(key);
@@ -288,7 +504,7 @@ function bindEvents() {
   document.getElementById('compare-btn')?.addEventListener('click', () => runComparison());
 
   document.getElementById('filter-outliers')?.addEventListener('change', (e) => {
-    if (!state.lastComparison) return;
+    if (!state.lastComparison || state.sessionType === 'qualifying') return;
     renderTelemetryComparison({
       ...state.lastComparison,
       hideOutliers: Boolean(e.target.checked),
@@ -324,8 +540,16 @@ function bindEvents() {
   });
 }
 
-startLisbonClock();
-initNavbarUX();
-initCommandPalette();
-bindEvents();
-loadTelemetrySessions();
+function init() {
+  startLisbonClock();
+  initNavbarUX();
+  initCommandPalette();
+  initAccessibleTabs();
+  bindEvents();
+
+  const urlState = readTelemetryUrlParams();
+  state.sessionType = urlState.type;
+  loadTelemetrySessions(false, urlState);
+}
+
+init();

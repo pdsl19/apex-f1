@@ -17,33 +17,27 @@
   <meta property="og:title" content="APEX F1 : Época 2026 de Fórmula 1" />
   <meta property="og:description" content="Pódio do último Grande Prémio, programa da próxima corrida, classificações do campeonato e telemetria." />
 
-  <!-- Content Security Policy -->
+  <!-- Content Security Policy (100% auto-hospedado) -->
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.jolpi.ca;"
+    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.jolpi.ca;"
   />
 
   <!-- Evita flash da intro em F5/sessão já vista -->
   <script src="./js/intro-guard.js"></script>
 
-  <!-- Fontes: máx. 2 pesos por família com preconnect e display=swap -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap"
-    rel="stylesheet"
-  />
-
-  <!-- CSS Modular Puro -->
+  <!-- Fontes e CSS Modular Locais -->
+  <link rel="stylesheet" href="./css/fonts.css" />
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/components.css" />
 
-  <!-- Motion: GSAP, ScrollTrigger e Lenis -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <!-- Motion e Service Worker Locais -->
+  <script src="./js/vendor/gsap.min.js" defer></script>
+  <script src="./js/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="./js/vendor/lenis.min.js" defer></script>
+  <script src="./js/pwa.js" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
@@ -153,7 +147,7 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th scope="col" style="width: 56px;">Pos</th>
+                <th scope="col" class="col-pos">Pos</th>
                 <th scope="col">Piloto</th>
                 <th scope="col" class="col-hide-sm">Equipa</th>
                 <th scope="col" class="col-num col-hide-sm">Grelha</th>
@@ -167,8 +161,8 @@
         </div>
       </div>
 
-      <div id="next-race-panel" class="panel panel-accent next-race-wrap" style="padding: var(--space-5) var(--space-6);" aria-live="polite">
-        <div class="next-race-bar" style="padding: 0;">
+      <div id="next-race-panel" class="panel panel-accent next-race-wrap" aria-live="polite">
+        <div class="next-race-bar">
           <div>
             <span class="section-kicker">Próxima Corrida</span>
             <h2 id="next-race-name" class="next-race-title">A calcular próximo GP...</h2>

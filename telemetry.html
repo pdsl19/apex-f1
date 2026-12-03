@@ -13,22 +13,17 @@
   />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.openf1.org;"
+    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.openf1.org;"
   />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap"
-    rel="stylesheet"
-  />
-
+  <link rel="stylesheet" href="./css/fonts.css" />
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/components.css" />
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="./js/vendor/chart.umd.min.js" defer></script>
+  <script src="./js/pwa.js" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
@@ -90,7 +85,14 @@
           <span class="section-kicker">Pit Wall Data</span>
           <h1 id="telemetry-heading" class="hero-title">Comparador de Ritmo e Estratégia</h1>
         </div>
-        <span class="section-subtitle">Fonte: OpenF1 API (voltas, setores, meteorologia e stints)</span>
+        <div class="filter-bar" role="group" aria-label="Tipo de sessão">
+          <button id="session-type-race" type="button" class="filter-btn is-active" aria-pressed="true">
+            Corrida
+          </button>
+          <button id="session-type-quali" type="button" class="filter-btn" aria-pressed="false">
+            Qualificação
+          </button>
+        </div>
       </div>
 
       <div class="panel">
@@ -120,7 +122,7 @@
         </div>
 
         <div class="telemetry-toolbar">
-          <label class="checkbox-label">
+          <label id="filter-outliers-wrap" class="checkbox-label">
             <input id="filter-outliers" type="checkbox" checked />
             <span>Ocultar voltas lentas (&gt;107% da mediana, Safety Car e boxes)</span>
           </label>
@@ -156,8 +158,43 @@
       <div id="faceoff-container" class="faceoff-grid" aria-live="polite"></div>
 
       <div class="panel chart-panel">
-        <div class="chart-canvas-wrap">
-          <canvas id="lap-chart" aria-label="Gráfico comparativo de tempos por volta"></canvas>
+        <div class="chart-panel-head">
+          <div class="filter-bar" role="tablist" aria-label="Tipo de gráfico de telemetria">
+            <button
+              id="chart-tab-laps"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="filter-btn is-active"
+            >
+              Tempos por Volta
+            </button>
+            <button
+              id="chart-tab-speed"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="filter-btn"
+            >
+              Velocidade (Melhor Volta)
+            </button>
+          </div>
+          <span id="lap-chart-note" class="section-subtitle is-hidden"></span>
+        </div>
+
+        <div id="laps-chart-panel">
+          <div class="chart-canvas-wrap">
+            <canvas id="lap-chart" aria-label="Gráfico comparativo de tempos por volta"></canvas>
+          </div>
+          <div id="lap-chart-markers-legend" class="markers-legend is-hidden" aria-label="Legenda de eventos em pista"></div>
+        </div>
+
+        <div id="speed-chart-panel" class="is-hidden">
+          <div id="speed-trace-summary" class="speed-summary-bar"></div>
+          <div id="speed-trace-state"></div>
+          <div id="speed-canvas-wrap" class="chart-canvas-wrap is-hidden">
+            <canvas id="speed-chart" aria-label="Gráfico de velocidade ao longo da melhor volta"></canvas>
+          </div>
         </div>
       </div>
 
