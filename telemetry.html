@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telemetria e Pit Wall : APEX F1</title>
+  <meta name="description" content="Comparador de ritmo volta a volta, setores, Speed Trap, meteorologia em pista e estratégia de pneus com dados da OpenF1." />
+  <meta name="theme-color" content="#E10600" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315151E'/%3E%3Cpolygon points='16,5 22,5 16,27 10,27' fill='%23E10600'/%3E%3C/svg%3E"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.openf1.org;"
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
+
+  <nav class="site-nav" aria-label="Navegação principal">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">APEX <span class="brand-slash">//</span> F1</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="./index.html" class="nav-link">Início</a>
+        <a href="./calendar.html" class="nav-link">Calendário</a>
+        <a href="./standings.html" class="nav-link">Classificação</a>
+        <a href="./telemetry.html" class="nav-link is-active" aria-current="page">Telemetria</a>
+      </div>
+
+      <div class="nav-actions">
+        <div class="nav-clock" aria-label="Hora em Lisboa">
+          <time id="lisbon-clock">--:--:--</time>
+          <span id="lisbon-tz" class="nav-clock-tz">WET</span>
+        </div>
+
+        <button id="cmd-trigger-btn" type="button" class="cmd-trigger" aria-label="Pesquisa rápida (Ctrl+K)">
+          <span>Ir para</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="menu-toggle"
+          aria-label="Abrir menu de navegação"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="mobile-menu is-hidden">
+      <div class="mobile-menu-list">
+        <a href="./index.html" class="mobile-menu-link">Início</a>
+        <a href="./calendar.html" class="mobile-menu-link">Calendário</a>
+        <a href="./standings.html" class="mobile-menu-link">Classificação</a>
+        <a href="./telemetry.html" class="mobile-menu-link is-active" aria-current="page">Telemetria</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1" class="container site-main">
+    <section id="telemetry" class="section-block" aria-labelledby="telemetry-heading">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Pit Wall Data</span>
+          <h1 id="telemetry-heading" class="hero-title">Comparador de Ritmo e Estratégia</h1>
+        </div>
+        <span class="section-subtitle">Fonte: OpenF1 API (voltas, setores, meteorologia e stints)</span>
+      </div>
+
+      <div class="panel">
+        <div class="telemetry-controls">
+          <div class="field">
+            <label for="race-select" class="field-label">Grande Prémio</label>
+            <select id="race-select" class="field-select">
+              <option value="">A carregar sessões...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="driver1-select" class="field-label">Piloto 1</label>
+            <select id="driver1-select" class="field-select">
+              <option value="">A carregar...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="driver2-select" class="field-label">Piloto 2</label>
+            <select id="driver2-select" class="field-select">
+              <option value="">A carregar...</option>
+            </select>
+          </div>
+
+          <button id="compare-btn" type="button" class="btn btn-primary">Comparar</button>
+        </div>
+
+        <div class="telemetry-toolbar">
+          <label class="checkbox-label">
+            <input id="filter-outliers" type="checkbox" checked />
+            <span>Ocultar voltas lentas (&gt;107% da mediana, Safety Car e boxes)</span>
+          </label>
+          <div class="telemetry-toolbar-right">
+            <span id="cache-age-indicator" class="cache-age-pill" aria-live="polite"></span>
+            <span id="telemetry-status" class="section-subtitle" aria-live="polite">Pronto</span>
+            <button id="copy-link-btn" type="button" class="btn btn-secondary btn-sm">
+              Copiar link da comparação
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="weather-strip" aria-label="Condições meteorológicas em pista">
+        <div class="panel weather-card">
+          <span class="weather-label">Asfalto</span>
+          <strong id="wx-track" class="weather-val">--°C</strong>
+        </div>
+        <div class="panel weather-card">
+          <span class="weather-label">Ar</span>
+          <strong id="wx-air" class="weather-val">--°C</strong>
+        </div>
+        <div class="panel weather-card">
+          <span class="weather-label">Humidade</span>
+          <strong id="wx-humidity" class="weather-val">--%</strong>
+        </div>
+        <div class="panel weather-card">
+          <span class="weather-label">Condição</span>
+          <strong id="wx-rain" class="weather-val">N/D</strong>
+        </div>
+      </div>
+
+      <div id="faceoff-container" class="faceoff-grid" aria-live="polite"></div>
+
+      <div class="panel chart-panel">
+        <div class="chart-canvas-wrap">
+          <canvas id="lap-chart" aria-label="Gráfico comparativo de tempos por volta"></canvas>
+        </div>
+      </div>
+
+      <div class="panel stints-panel">
+        <span class="section-kicker">Estratégia de Pneus (Stints)</span>
+        <div id="stints-container" class="stints-list" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-stack">
+        <p class="footer-disclaimer">
+          Projeto não oficial. Não é afiliado, associado nem apoiado pela Formula 1, pela FIA ou por qualquer equipa. F1 e nomes relacionados são marcas dos respetivos proprietários. Fotografias de pilotos e logótipos de equipas pertencem aos respetivos titulares.
+        </p>
+        <div class="footer-links">
+          <span>Fontes de dados:</span>
+          <a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer" class="footer-link">Jolpica F1 API</a>
+          <span>·</span>
+          <a href="https://openf1.org/" target="_blank" rel="noopener noreferrer" class="footer-link">OpenF1 API</a>
+          <span>·</span>
+          <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener noreferrer" class="footer-link">bacinger/f1-circuits</a>
+        </div>
+      </div>
+      <div class="footer-credit">Desenvolvido por Pedro Lopes</div>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/telemetry-page.js"></script>
+</body>
+</html>

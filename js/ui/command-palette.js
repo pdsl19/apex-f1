@@ -1,31 +1,57 @@
 import { CIRCUITS_DB } from '../data/circuits.js';
 import { escapeHtml } from './formatters.js';
 
-const SECTION_COMMANDS = [
-  { label: '01 Último GP e Pódio', tag: 'Secção', action: { type: 'section', target: '#hero' } },
-  { label: '02 Telemetria e Comparador', tag: 'Secção', action: { type: 'section', target: '#telemetry' } },
-  { label: '03 Calendário 2026', tag: 'Secção', action: { type: 'section', target: '#calendar' } },
-  { label: '04 Classificação do Campeonato', tag: 'Secção', action: { type: 'section', target: '#standings' } },
+const PAGE_COMMANDS = [
+  { label: 'Início : Último GP e Resumo', tag: 'Página', url: './index.html' },
+  { label: 'Calendário 2026', tag: 'Página', url: './calendar.html' },
+  { label: 'Classificação e Evolução', tag: 'Página', url: './standings.html' },
+  { label: 'Telemetria e Comparador', tag: 'Página', url: './telemetry.html' },
 ];
 
-export function initCommandPalette({ onNavigateSection, onOpen, onClose } = {}) {
-  const backdrop = document.getElementById('cmd-backdrop');
-  const dialog = backdrop?.querySelector('.cmd-dialog');
+function ensurePaletteMarkup() {
+  let backdrop = document.getElementById('cmd-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'cmd-backdrop';
+    backdrop.className = 'cmd-backdrop is-hidden';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Navegação rápida');
+    backdrop.innerHTML = `
+      <div class="cmd-dialog">
+        <input
+          id="cmd-input"
+          type="search"
+          class="cmd-input"
+          placeholder="Pesquisar página ou circuito (ex: Monza, Spa, Telemetria)..."
+          autocomplete="off"
+        />
+        <div id="cmd-list" class="cmd-list" data-lenis-prevent></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+  }
+  return backdrop;
+}
+
+export function initCommandPalette({ onOpen, onClose } = {}) {
+  const backdrop = ensurePaletteMarkup();
+  const dialog = backdrop.querySelector('.cmd-dialog');
   const input = document.getElementById('cmd-input');
   const listEl = document.getElementById('cmd-list');
   const triggerBtn = document.getElementById('cmd-trigger-btn');
 
-  if (!backdrop || !dialog || !input || !listEl) return;
+  if (!dialog || !input || !listEl) return;
 
   const circuitCommands = Object.entries(CIRCUITS_DB)
     .filter(([id]) => id !== 'madrid')
     .map(([id, info]) => ({
       label: `${info.name} (${info.locality})`,
       tag: 'Circuito',
-      action: { type: 'url', target: `./circuit.html?id=${encodeURIComponent(id)}` },
+      url: `./circuit.html?id=${encodeURIComponent(id)}`,
     }));
 
-  const allCommands = [...SECTION_COMMANDS, ...circuitCommands];
+  const allCommands = [...PAGE_COMMANDS, ...circuitCommands];
 
   let visibleMatches = [];
   let activeIndex = 0;
@@ -57,13 +83,9 @@ export function initCommandPalette({ onNavigateSection, onOpen, onClose } = {}) 
   };
 
   const executeCommand = (cmd) => {
-    if (!cmd) return;
+    if (!cmd?.url) return;
     close();
-    if (cmd.action.type === 'section') {
-      onNavigateSection?.(cmd.action.target);
-    } else {
-      window.location.href = cmd.action.target;
-    }
+    window.location.href = cmd.url;
   };
 
   const renderList = (query = '') => {
@@ -164,7 +186,6 @@ export function initCommandPalette({ onNavigateSection, onOpen, onClose } = {}) 
       return;
     }
 
-    // Mantém o foco preso dentro do modal (Tab / Shift+Tab)
     if (e.key === 'Tab') {
       const focusables = Array.from(dialog.querySelectorAll('input, button:not([disabled])'));
       if (!focusables.length) return;
