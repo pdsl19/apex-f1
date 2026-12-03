@@ -1,7 +1,9 @@
 import { CANCELLED_ROUNDS_2026, isSprintRace } from '../data/circuits.js';
 import { escapeHtml, formatLisbonDate } from './formatters.js';
+import { renderFlagSvg } from './flags.js';
 import { renderEmptyState } from './states.js';
 import { downloadRaceIcs } from './ics.js';
+
 let activeFilter = 'all';
 
 export function renderRaceCalendar(races = [], onSelectRace = null) {
@@ -14,10 +16,10 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
     .filter((race) => !cancelledIds.has((race.Circuit?.circuitId || '').toLowerCase()))
     .map((race) => {
       const timePart = race.time || '14:00:00Z';
-    const eventTime = new Date(`${race.date}T${timePart}`).getTime();
-    const isPast = !Number.isNaN(eventTime) && eventTime <= Date.now();
+      const eventTime = new Date(`${race.date}T${timePart}`).getTime();
+      const isPast = !Number.isNaN(eventTime) && eventTime <= Date.now();
 
-    return {
+      return {
         type: 'race',
         rawRace: race,
         sortDate: eventTime || new Date(race.date).getTime(),
@@ -31,7 +33,7 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
         isSprint: isSprintRace(race),
         isPast,
       };
-  });
+    });
 
   const cancelledEntries = CANCELLED_ROUNDS_2026.map((item) => ({
     type: 'cancelled',
@@ -40,7 +42,7 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
     circuitId: item.circuitId,
     raceName: item.raceName,
     circuitName: item.circuitName,
-    country: '',
+    country: item.locality || '',
     locality: item.locality,
     date: item.date,
     reason: item.reason,
@@ -49,6 +51,8 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
   }));
 
   const merged = [...entries, ...cancelledEntries].sort((a, b) => a.sortDate - b.sortDate);
+  const nextRaceEntry = merged.find((item) => item.type === 'race' && !item.isPast);
+  const nextRoundKey = nextRaceEntry ? String(nextRaceEntry.round) : null;
 
   const filterBar = document.getElementById('calendar-filters');
   if (filterBar && !filterBar.dataset.bound) {
@@ -72,41 +76,63 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
   });
 
   if (!filtered.length) {
+    container.classList.remove('calendar-grid');
     renderEmptyState(container, 'Nenhuma corrida corresponde ao filtro selecionado.');
     return;
   }
 
+  container.classList.add('calendar-grid');
+
   container.innerHTML = filtered
     .map((item) => {
       const roundLabel = escapeHtml(item.type === 'cancelled' ? item.round : `R${item.round}`);
+      const watermark = escapeHtml(
+        item.type === 'cancelled' ? 'XX' : String(item.round).padStart(2, '0')
+      );
       const raceName = escapeHtml(item.raceName);
       const circuitName = escapeHtml(item.circuitName);
       const locality = escapeHtml(item.locality);
       const dateStr = escapeHtml(formatLisbonDate(item.date));
       const rawDate = escapeHtml(item.date);
+      const flagHtml = renderFlagSvg(item.country || item.locality);
 
       if (item.type === 'cancelled') {
         return `
-          <article class="calendar-row calendar-row--cancelled">
-            <div class="calendar-row-main">
+          <article class="panel calendar-card calendar-card--cancelled">
+            <span class="calendar-card-watermark" aria-hidden="true">${watermark}</span>
+            <div class="calendar-card-top">
               <span class="round-tag">${roundLabel}</span>
-              <div>
-                <div class="race-title-line">
-                  <span class="race-name">${raceName}</span>
-                  <span class="badge badge-cancelled">Cancelado</span>
-                </div>
-                <p class="race-sub">${circuitName} • ${escapeHtml(item.reason)}</p>
+              <div class="calendar-card-badges">
+                <span class="badge badge-cancelled">Cancelado</span>
               </div>
             </div>
-            <div class="calendar-row-actions">
+            <div class="calendar-card-body">
+              <div class="calendar-card-location">
+                ${flagHtml}
+                <span>${locality}</span>
+              </div>
+              <h2 class="calendar-card-title">${raceName}</h2>
+              <p class="calendar-card-circuit">${circuitName}</p>
+              <p class="calendar-card-reason">${escapeHtml(item.reason)}</p>
+            </div>
+            <div class="calendar-card-footer">
               <span class="race-date">${dateStr}</span>
             </div>
           </article>
         `;
       }
 
+      const isNext = nextRoundKey !== null && String(item.round) === nextRoundKey;
+      const cardMod = isNext
+        ? 'calendar-card--next'
+        : item.isPast
+        ? 'calendar-card--past'
+        : '';
+
       const sprintBadge = item.isSprint ? `<span class="badge badge-sprint">Sprint</span>` : '';
-      const statusBadge = item.isPast
+      const statusBadge = isNext
+        ? `<span class="badge badge-next">Seguinte</span>`
+        : item.isPast
         ? `<span class="badge badge-done">Concluída</span>`
         : `<span class="badge badge-upcoming">Próxima</span>`;
 
@@ -119,27 +145,36 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
         : '';
 
       const telemetryAction = item.isPast
-        ? `<button type="button" data-open-telemetry="${escapeHtml(item.country)}" data-race-date="${rawDate}" class="btn btn-primary btn-sm">Ver Telemetria</button>`
+        ? `<button type="button" data-open-telemetry="${escapeHtml(item.country)}" data-race-date="${rawDate}" class="btn btn-primary btn-sm">Telemetria</button>`
         : '';
 
       return `
-        <article class="calendar-row">
-          <div class="calendar-row-main">
+        <article class="panel calendar-card ${cardMod}">
+          <span class="calendar-card-watermark" aria-hidden="true">${watermark}</span>
+          <div class="calendar-card-top">
             <span class="round-tag">${roundLabel}</span>
-            <div>
-              <div class="race-title-line">
-                <span class="race-name">${raceName}</span>
-                ${sprintBadge}
-                ${statusBadge}
-              </div>
-              <p class="race-sub">${circuitName} (${locality})</p>
+            <div class="calendar-card-badges">
+              ${sprintBadge}
+              ${statusBadge}
             </div>
           </div>
-          <div class="calendar-row-actions">
-            ${circuitLink}
-            ${icsAction}
-            ${telemetryAction}
+
+          <div class="calendar-card-body">
+            <div class="calendar-card-location">
+              ${flagHtml}
+              <span>${locality}</span>
+            </div>
+            <h2 class="calendar-card-title">${raceName}</h2>
+            <p class="calendar-card-circuit">${circuitName}</p>
+          </div>
+
+          <div class="calendar-card-footer">
             <span class="race-date">${dateStr}</span>
+            <div class="calendar-card-actions">
+              ${circuitLink}
+              ${icsAction}
+              ${telemetryAction}
+            </div>
           </div>
         </article>
       `;

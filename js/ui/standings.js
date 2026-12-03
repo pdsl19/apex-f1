@@ -1,8 +1,22 @@
 import { getTeamColor } from '../data/teams.js';
 import { escapeHtml, formatPosition, formatPoints } from './formatters.js';
+import {
+  getDriverPhotoPath,
+  getTeamLogoPath,
+  bindImageFallbacks,
+} from './assets.js';
+import { renderFlagSvg } from './flags.js';
 
 let showAllDrivers = false;
 let showAllConstructors = false;
+
+function getPosClass(pos) {
+  const n = Number(pos);
+  if (n === 1) return 'pos-rank pos-rank--1';
+  if (n === 2) return 'pos-rank pos-rank--2';
+  if (n === 3) return 'pos-rank pos-rank--3';
+  return 'pos-rank';
+}
 
 function updateToggleButton(totalCount, isExpanded, onToggle) {
   const btn = document.getElementById('toggle-standings-btn');
@@ -32,7 +46,7 @@ export function renderDriverStandings(standings = []) {
 
   thead.innerHTML = `
     <tr>
-      <th scope="col" style="width: 60px;">Pos</th>
+      <th scope="col" class="col-pos">Pos</th>
       <th scope="col">Piloto</th>
       <th scope="col" class="col-hide-sm">Equipa</th>
       <th scope="col" class="col-num">Vitórias</th>
@@ -51,7 +65,8 @@ export function renderDriverStandings(standings = []) {
 
   tbody.innerHTML = visible
     .map((entry) => {
-      const constructor = entry.Constructors?.[0];
+      const teamList = entry.Constructors || [];
+      const constructor = teamList[teamList.length - 1] || teamList[0];
       const color = getTeamColor(constructor?.constructorId);
       const pct = Math.max(2, (Number(entry.points) / maxPoints) * 100);
       const driverId = entry.Driver?.driverId || '';
@@ -59,29 +74,47 @@ export function renderDriverStandings(standings = []) {
       const name = escapeHtml(
         `${entry.Driver?.givenName || ''} ${entry.Driver?.familyName || ''}`.trim()
       );
-      const code = escapeHtml(entry.Driver?.code || '');
+      const rawCode = (entry.Driver?.code || '').toUpperCase();
+      const code = escapeHtml(rawCode);
       const teamName = escapeHtml(constructor?.name || '-');
+      const photoSrc = getDriverPhotoPath(rawCode);
+      const logoSrc = getTeamLogoPath(teamId);
+      const fallback = rawCode || escapeHtml(entry.Driver?.permanentNumber || '');
+
+      const avatarHtml = photoSrc
+        ? `<img src="${photoSrc}" alt="${name}" width="32" height="32" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
+        : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
+
+      const teamLogoHtml = logoSrc
+        ? `<span class="table-logo-mini" aria-hidden="true"><img src="${logoSrc}" alt="" width="18" height="18" loading="lazy" data-fallback-text="" /></span>`
+        : '';
 
       const driverLink = driverId
         ? `<a href="./driver.html?id=${encodeURIComponent(driverId)}" class="table-entity-link"><strong>${name}</strong></a>`
         : `<strong>${name}</strong>`;
+
       const teamLink = teamId
         ? `<a href="./team.html?id=${encodeURIComponent(teamId)}" class="table-entity-link">${teamName}</a>`
         : teamName;
 
       return `
         <tr style="--team-color: ${color};">
-          <td class="font-mono" style="font-weight: 700; color: var(--text-muted);">${formatPosition(entry.position)}</td>
+          <td class="font-mono"><span class="${getPosClass(entry.position)}">${formatPosition(entry.position)}</span></td>
           <td>
             <div class="entity-cell">
-              <span class="team-stripe" aria-hidden="true"></span>
+              <span class="table-avatar" aria-hidden="true">${avatarHtml}</span>
               <span>
                 ${driverLink}
-                <span class="font-mono" style="margin-left: 8px; font-size: 11px; color: var(--text-muted);">${code}</span>
+                ${code ? `<span class="table-driver-code">${code}</span>` : ''}
               </span>
             </div>
           </td>
-          <td class="col-hide-sm" style="color: var(--text-secondary);">${teamLink}</td>
+          <td class="col-hide-sm" style="color: var(--text-secondary);">
+            <div class="entity-cell entity-cell--compact">
+              ${teamLogoHtml}
+              <span>${teamLink}</span>
+            </div>
+          </td>
           <td class="col-num" style="color: var(--text-muted);">${escapeHtml(entry.wins)}</td>
           <td class="col-num">
             <div class="points-bar-wrap">
@@ -95,6 +128,8 @@ export function renderDriverStandings(standings = []) {
       `;
     })
     .join('');
+
+  bindImageFallbacks(tbody);
 
   updateToggleButton(standings.length, showAllDrivers, () => {
     showAllDrivers = !showAllDrivers;
@@ -112,7 +147,7 @@ export function renderConstructorStandings(standings = []) {
 
   thead.innerHTML = `
     <tr>
-      <th scope="col" style="width: 60px;">Pos</th>
+      <th scope="col" class="col-pos">Pos</th>
       <th scope="col">Equipa</th>
       <th scope="col" class="col-hide-sm">Nacionalidade</th>
       <th scope="col" class="col-num">Vitórias</th>
@@ -136,29 +171,28 @@ export function renderConstructorStandings(standings = []) {
       const color = getTeamColor(id);
       const pct = Math.max(2, (Number(entry.points) / maxPoints) * 100);
       const name = escapeHtml(entry.Constructor?.name || '');
-      const nat = escapeHtml(entry.Constructor?.nationality || '-');
-      const logoPath = `./assets/teams/${encodeURIComponent(id)}.png`;
+      const natRaw = entry.Constructor?.nationality || '-';
+      const nat = escapeHtml(natRaw);
+      const logoSrc = getTeamLogoPath(id);
+      const fallback = (entry.Constructor?.name || '').slice(0, 3).toUpperCase();
+      const flagHtml = renderFlagSvg(natRaw, 'flag-svg flag-svg--sm');
+
+      const logoHtml = logoSrc
+        ? `<img src="${logoSrc}" alt="${name}" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
+        : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
 
       return `
         <tr style="--team-color: ${color};">
-          <td class="font-mono" style="font-weight: 700; color: var(--text-muted);">${formatPosition(entry.position)}</td>
+          <td class="font-mono"><span class="${getPosClass(entry.position)}">${formatPosition(entry.position)}</span></td>
           <td>
             <div class="entity-cell">
-              <span class="team-stripe" aria-hidden="true"></span>
-              <span class="team-logo-box">
-                <img
-                  src="${logoPath}"
-                  alt="${name}"
-                  width="20"
-                  height="20"
-                  loading="lazy"
-                  data-hide-parent-on-error="1"
-                />
-              </span>
+              <span class="table-logo-badge" aria-hidden="true">${logoHtml}</span>
               <a href="./team.html?id=${encodeURIComponent(id)}" class="table-entity-link"><strong>${name}</strong></a>
             </div>
           </td>
-          <td class="col-hide-sm" style="color: var(--text-secondary);">${nat}</td>
+          <td class="col-hide-sm" style="color: var(--text-secondary);">
+            <span class="nat-cell">${flagHtml}<span>${nat}</span></span>
+          </td>
           <td class="col-num" style="color: var(--text-muted);">${escapeHtml(entry.wins)}</td>
           <td class="col-num">
             <div class="points-bar-wrap">
@@ -173,15 +207,7 @@ export function renderConstructorStandings(standings = []) {
     })
     .join('');
 
-  tbody.querySelectorAll('img[data-hide-parent-on-error]').forEach((img) => {
-    img.addEventListener(
-      'error',
-      () => {
-        if (img.parentElement) img.parentElement.style.display = 'none';
-      },
-      { once: true }
-    );
-  });
+  bindImageFallbacks(tbody);
 
   updateToggleButton(standings.length, showAllConstructors, () => {
     showAllConstructors = !showAllConstructors;

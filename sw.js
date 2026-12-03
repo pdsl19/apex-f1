@@ -1,8 +1,9 @@
-const CACHE_VERSION = 'apex-f1-v1';
+const CACHE_VERSION = 'apex-f1-v3';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './grid.html',
   './calendar.html',
   './standings.html',
   './telemetry.html',
@@ -17,6 +18,7 @@ const PRECACHE_ASSETS = [
   './js/intro-guard.js',
   './js/pwa.js',
   './js/home-page.js',
+  './js/grid-page.js',
   './js/calendar-page.js',
   './js/standings-page.js',
   './js/telemetry-page.js',
@@ -32,6 +34,8 @@ const PRECACHE_ASSETS = [
   './js/data/teams.js',
   './js/motion/animations.js',
   './js/ui/a11y.js',
+  './js/ui/assets.js',
+  './js/ui/flags.js',
   './js/ui/calendar.js',
   './js/ui/championship-chart.js',
   './js/ui/command-palette.js',

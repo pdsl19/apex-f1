@@ -3,6 +3,7 @@ import { escapeHtml } from './formatters.js';
 
 const PAGE_COMMANDS = [
   { label: 'Início : Último GP e Resumo', tag: 'Página', url: './index.html' },
+  { label: 'Grelha 2026 : Equipas e Pilotos', tag: 'Página', url: './grid.html' },
   { label: 'Calendário 2026', tag: 'Página', url: './calendar.html' },
   { label: 'Classificação e Evolução', tag: 'Página', url: './standings.html' },
   { label: 'Telemetria e Comparador', tag: 'Página', url: './telemetry.html' },

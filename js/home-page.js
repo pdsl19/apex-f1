@@ -11,6 +11,11 @@ import {
     formatPosition,
     formatPoints,
   } from './ui/formatters.js';
+  import {
+    getDriverPhotoPath,
+    getTeamLogoPath,
+    bindImageFallbacks,
+  } from './ui/assets.js';
   import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
   import { renderLastRace, renderNextRace } from './ui/hero.js';
   import {
@@ -65,13 +70,21 @@ import {
     container.innerHTML = standings
       .slice(0, 5)
       .map((entry) => {
-        const team = entry.Constructors?.[0];
+        const teamList = entry.Constructors || [];
+        const team = teamList[teamList.length - 1] || teamList[0];
         const color = getTeamColor(team?.constructorId);
         const driverId = entry.Driver?.driverId || '';
+        const code = (entry.Driver?.code || '').toUpperCase();
         const name = escapeHtml(
           `${entry.Driver?.givenName || ''} ${entry.Driver?.familyName || ''}`.trim()
         );
         const teamName = escapeHtml(team?.name || '-');
+        const photoSrc = getDriverPhotoPath(code);
+        const fallback = code || escapeHtml(entry.Driver?.permanentNumber || '');
+  
+        const avatarHtml = photoSrc
+          ? `<img src="${photoSrc}" alt="${name}" width="36" height="36" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
+          : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
   
         const nameHtml = driverId
           ? `<a href="./driver.html?id=${encodeURIComponent(driverId)}" class="table-entity-link"><strong>${name}</strong></a>`
@@ -81,8 +94,8 @@ import {
           <div class="summary-row" style="--team-color: ${color};">
             <div class="summary-row-left">
               <span class="summary-pos">${formatPosition(entry.position)}</span>
-              <span class="team-stripe" aria-hidden="true"></span>
-              <div>
+              <span class="summary-avatar" aria-hidden="true">${avatarHtml}</span>
+              <div class="summary-text">
                 ${nameHtml}
                 <span class="summary-sub">${teamName}</span>
               </div>
@@ -92,6 +105,8 @@ import {
         `;
       })
       .join('');
+  
+    bindImageFallbacks(container);
   }
   
   function renderTopConstructorsSummary(standings = []) {
@@ -111,13 +126,19 @@ import {
         const name = escapeHtml(entry.Constructor?.name || '');
         const wins = Number(entry.wins) || 0;
         const winsLabel = wins === 1 ? '1 vitória' : `${wins} vitórias`;
+        const logoSrc = getTeamLogoPath(id);
+        const fallback = (entry.Constructor?.name || '').slice(0, 3).toUpperCase();
+  
+        const logoHtml = logoSrc
+          ? `<img src="${logoSrc}" alt="${name}" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
+          : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
   
         return `
           <div class="summary-row" style="--team-color: ${color};">
             <div class="summary-row-left">
               <span class="summary-pos">${formatPosition(entry.position)}</span>
-              <span class="team-stripe" aria-hidden="true"></span>
-              <div>
+              <span class="summary-logo-box" aria-hidden="true">${logoHtml}</span>
+              <div class="summary-text">
                 <a href="./team.html?id=${encodeURIComponent(id)}" class="table-entity-link"><strong>${name}</strong></a>
                 <span class="summary-sub">${escapeHtml(winsLabel)}</span>
               </div>
@@ -127,6 +148,8 @@ import {
         `;
       })
       .join('');
+  
+    bindImageFallbacks(container);
   }
   
   async function loadHomeData(forceRefresh = false) {

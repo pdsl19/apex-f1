@@ -1781,4 +1781,576 @@
     width: 80px;
   }
 
+  /* ==========================================================================
+   LOTE E1: AVATARES/LOGOS NO RESUMO, ATMOSFERA EDITORIAL E GRELHA 2026
+   ========================================================================== */
+
+/* Atmosfera subtil com a cor da equipa no Pódio e no banner Próxima Corrida */
+.podium-card {
+  background-image: radial-gradient(
+    circle at 85% 15%,
+    color-mix(in srgb, var(--team-color, var(--f1-red)) 20%, transparent),
+    transparent 62%
+  );
+}
+
+.next-race-wrap {
+  background-image: radial-gradient(
+    ellipse at 0% 50%,
+    color-mix(in srgb, var(--f1-red) 14%, transparent),
+    transparent 55%
+  );
+}
+
+.pitwall-banner {
+  background-image: radial-gradient(
+    ellipse at 100% 50%,
+    color-mix(in srgb, var(--f1-red) 12%, transparent),
+    transparent 60%
+  );
+}
+
+/* Mini-avatares e logótipos no resumo Top 5 */
+.summary-avatar,
+.summary-logo-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background-color: var(--bg-inset);
+  border: 2px solid var(--team-color, var(--border-subtle));
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.summary-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.summary-logo-box {
+  border-radius: var(--radius-sm);
+  border-width: 1px;
+  border-left: 3px solid var(--team-color, var(--f1-red));
+  padding: 5px;
+}
+
+.summary-logo-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.summary-text {
+  min-width: 0;
+}
+
+.asset-fallback {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+}
+
+.asset-fallback--lg {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  color: var(--text-muted);
+}
+
+/* Página Grelha 2026 (Equipas e Pilotos) */
+.grid-teams {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 960px) {
+  .grid-teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.grid-team-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 3px solid var(--team-color, var(--f1-red));
+  background-image: radial-gradient(
+    circle at 92% 0%,
+    color-mix(in srgb, var(--team-color, var(--f1-red)) 22%, transparent),
+    transparent 58%
+  );
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.grid-team-card:hover {
+  transform: translateY(-2px);
+}
+
+.grid-team-head {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.grid-team-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.grid-team-brand:hover .grid-team-name {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.grid-team-pos {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--team-color, var(--f1-red));
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--team-color, var(--f1-red)) 15%, var(--bg-inset));
+  flex-shrink: 0;
+}
+
+.grid-team-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.grid-team-meta {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.grid-team-logo-box {
+  width: 64px;
+  height: 40px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.grid-team-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.grid-drivers-row {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-4);
+}
+
+.grid-driver-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.grid-driver-tile:hover {
+  border-color: var(--team-color, var(--f1-red));
+  background-color: var(--bg-elevated);
+}
+
+.grid-driver-photo-wrap {
+  position: relative;
+  height: 148px;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--team-color, var(--f1-red)) 14%, transparent) 0%,
+    transparent 100%
+  );
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.grid-driver-num {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 3.25rem;
+  line-height: 0.9;
+  color: color-mix(in srgb, var(--team-color, var(--text-primary)) 32%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.grid-driver-photo {
+  position: relative;
+  z-index: 1;
+  height: 140px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.grid-driver-tile:hover .grid-driver-photo {
+  transform: scale(1.04);
+}
+
+.grid-driver-info {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.grid-driver-given {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.grid-driver-family {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.grid-driver-meta {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.grid-driver-empty {
+  padding: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   LOTE E2: BANDEIRAS SVG, CALENDÁRIO EM CARTÕES E TABELAS VISUAIS
+   ========================================================================== */
+
+   .flag-svg {
+    display: inline-block;
+    width: 22px;
+    height: 15px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
   
+  .flag-svg--sm {
+    width: 18px;
+    height: 12px;
+  }
+  
+  .flag-svg--inline {
+    margin-right: 8px;
+    transform: translateY(-1px);
+  }
+  
+  .podium-name-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  
+  .next-circuit-link {
+    margin-left: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--f1-red);
+    white-space: nowrap;
+  }
+  
+  .next-circuit-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  
+  /* Grelha de Cartões do Calendário */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  
+  @media (min-width: 720px) {
+    .calendar-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  
+  @media (min-width: 1120px) {
+    .calendar-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  
+  .calendar-card {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  }
+  
+  .calendar-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
+  
+  .calendar-card--next {
+    border-color: var(--f1-red);
+    border-top: 3px solid var(--f1-red);
+    background-image: radial-gradient(
+      circle at 90% 0%,
+      color-mix(in srgb, var(--f1-red) 20%, transparent),
+      transparent 60%
+    );
+  }
+  
+  .calendar-card--past {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent 55%);
+  }
+  
+  .calendar-card--cancelled {
+    opacity: 0.65;
+    border-style: dashed;
+  }
+  
+  .calendar-card-watermark {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 4.25rem;
+    line-height: 0.85;
+    color: rgba(255, 255, 255, 0.045);
+    pointer-events: none;
+    user-select: none;
+  }
+  
+  .calendar-card--next .calendar-card-watermark {
+    color: color-mix(in srgb, var(--f1-red) 18%, transparent);
+  }
+  
+  .calendar-card-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  
+  .calendar-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  
+  .badge-next {
+    background-color: var(--f1-red);
+    color: #FFFFFF;
+  }
+  
+  .calendar-card-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .calendar-card-location {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+  
+  .calendar-card-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.08;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  
+  .calendar-card-circuit {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+  
+  .calendar-card-reason {
+    margin-top: 2px;
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+  
+  .calendar-card-footer {
+    position: relative;
+    z-index: 1;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  
+  .calendar-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  
+  /* Tabelas Visuais (Standings + Último GP completo) */
+  .table-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background-color: var(--bg-inset);
+    border: 2px solid var(--team-color, var(--border-subtle));
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .table-avatar--sm {
+    width: 28px;
+    height: 28px;
+  }
+  
+  .table-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+  
+  .table-logo-badge {
+    width: 34px;
+    height: 26px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--team-color, var(--f1-red));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .table-logo-badge img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  
+  .table-logo-mini {
+    width: 20px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .table-logo-mini img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  
+  .entity-cell--compact {
+    gap: 8px;
+  }
+  
+  .table-driver-code {
+    margin-left: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-muted);
+  }
+  
+  .nat-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .pos-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  
+  .pos-rank--1 {
+    background-color: rgba(255, 209, 46, 0.16);
+    color: #FFD12E;
+  }
+  
+  .pos-rank--2 {
+    background-color: rgba(208, 208, 210, 0.14);
+    color: #E2E2E6;
+  }
+  
+  .pos-rank--3 {
+    background-color: rgba(205, 127, 50, 0.18);
+    color: #E09952;
+  }

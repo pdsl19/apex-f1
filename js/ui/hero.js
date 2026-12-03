@@ -7,6 +7,8 @@ import {
   formatPosition,
   formatPoints,
 } from './formatters.js';
+import { getDriverPhotoPath, bindImageFallbacks } from './assets.js';
+import { renderFlagSvg } from './flags.js';
 import { renderEmptyState } from './states.js';
 
 let countdownInterval = null;
@@ -32,6 +34,7 @@ function renderFullLastRaceTable(results) {
       const driverName = escapeHtml(
         `${res.Driver?.givenName || ''} ${res.Driver?.familyName || ''}`.trim()
       );
+      const rawCode = (res.Driver?.code || '').toUpperCase();
       const driverId = res.Driver?.driverId || '';
       const teamId = res.Constructor?.constructorId || '';
       const teamName = escapeHtml(res.Constructor?.name || '-');
@@ -40,6 +43,12 @@ function renderFullLastRaceTable(results) {
       const fastestBadge = isFastest
         ? `<span class="badge badge-fastest" title="Volta mais rápida: ${escapeHtml(res.FastestLap?.Time?.time || '')}">VMR</span>`
         : '';
+
+      const photoSrc = getDriverPhotoPath(rawCode);
+      const fallback = rawCode || escapeHtml(res.Driver?.permanentNumber || '');
+      const avatarHtml = photoSrc
+        ? `<img src="${photoSrc}" alt="${driverName}" width="28" height="28" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
+        : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
 
       const driverHtml = driverId
         ? `<a href="./driver.html?id=${encodeURIComponent(driverId)}" class="table-entity-link"><strong>${driverName}</strong></a>`
@@ -54,7 +63,7 @@ function renderFullLastRaceTable(results) {
           <td class="font-mono" style="font-weight: 700; color: var(--text-muted);">${formatPosition(res.position)}</td>
           <td>
             <div class="entity-cell">
-              <span class="team-stripe" aria-hidden="true"></span>
+              <span class="table-avatar table-avatar--sm" aria-hidden="true">${avatarHtml}</span>
               <span>${driverHtml}</span>
               ${fastestBadge}
             </div>
@@ -68,6 +77,8 @@ function renderFullLastRaceTable(results) {
       `;
     })
     .join('');
+
+  bindImageFallbacks(tbody);
 
   if (!toggleBtn.dataset.bound) {
     toggleBtn.dataset.bound = '1';
@@ -98,7 +109,8 @@ export function renderLastRace(race) {
   if (badge) badge.textContent = `ÉPOCA ${race.season} : R${race.round}`;
   if (heroTitle) heroTitle.textContent = race.raceName;
   if (heroMeta) {
-    heroMeta.textContent = `RONDA ${race.round} • ${race.Circuit.circuitName} • ${formatLisbonDate(race.date)}`;
+    const flag = renderFlagSvg(race.Circuit?.Location?.country, 'flag-svg flag-svg--inline');
+    heroMeta.innerHTML = `${flag}<span>RONDA ${escapeHtml(race.round)} • ${escapeHtml(race.Circuit.circuitName)} • ${escapeHtml(formatLisbonDate(race.date))}</span>`;
   }
 
   const top3 = race.Results.slice(0, 3);
@@ -108,6 +120,7 @@ export function renderLastRace(race) {
     .map((res, idx) => {
       const color = getTeamColor(res.Constructor?.constructorId);
       const time = escapeHtml(res.Time?.time || res.status || 'N/D');
+      const driverId = res.Driver?.driverId || '';
       const driverNum = escapeHtml(res.Driver?.permanentNumber || res.number || '');
       const code = (res.Driver?.code || '').toUpperCase();
       const given = escapeHtml(res.Driver?.givenName || '');
@@ -126,6 +139,10 @@ export function renderLastRace(race) {
           />`
         : '';
 
+      const nameHtml = driverId
+        ? `<a href="./driver.html?id=${encodeURIComponent(driverId)}" class="podium-name-link">${fullName}</a>`
+        : fullName;
+
       return `
         <article class="podium-card ${firstClass}" style="--team-color: ${color};">
           <span class="podium-watermark" aria-hidden="true">${driverNum}</span>
@@ -139,7 +156,7 @@ export function renderLastRace(race) {
               <span class="team-dot" aria-hidden="true"></span>
               ${teamName}
             </span>
-            <h2 class="podium-name">${fullName}</h2>
+            <h2 class="podium-name">${nameHtml}</h2>
           </div>
         </article>
       `;
@@ -250,10 +267,15 @@ export function renderNextRace(race) {
 
   const targetDate = new Date(`${race.date}T${race.time || '14:00:00Z'}`);
   const formatted = formatLisbonDateTime(race.date, race.time || '14:00:00Z');
+  const circuitId = race.Circuit?.circuitId || '';
+  const flag = renderFlagSvg(race.Circuit?.Location?.country, 'flag-svg flag-svg--inline');
 
   nameEl.textContent = `R${race.round} : ${race.raceName}`;
   if (metaEl) {
-    metaEl.textContent = `${race.Circuit.circuitName} (${race.Circuit.Location.locality}, ${race.Circuit.Location.country}) : ${formatted} (Lisboa)`;
+    const circuitLink = circuitId
+      ? ` <a href="./circuit.html?id=${encodeURIComponent(circuitId)}" class="next-circuit-link">Ver circuito →</a>`
+      : '';
+    metaEl.innerHTML = `${flag}<span>${escapeHtml(race.Circuit.circuitName)} (${escapeHtml(race.Circuit.Location.locality)}, ${escapeHtml(race.Circuit.Location.country)}) : ${escapeHtml(formatted)} (Lisboa)</span>${circuitLink}`;
   }
 
   renderWeekendSchedule(race);
