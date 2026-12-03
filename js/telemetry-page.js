@@ -22,7 +22,6 @@ import {
 import { initNavbarUX } from './motion/animations.js';
 import { initCommandPalette } from './ui/command-palette.js';
 import { initAccessibleTabs } from './ui/a11y.js';
-import { initAccessibleTabs } from './ui/a11y.js';
 
 const state = {
   sessionType: 'race',
