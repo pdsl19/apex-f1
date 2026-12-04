@@ -209,25 +209,26 @@ import {
       );
     }
   
-    if (nextRaceRes.status === 'fulfilled') {
-      homeState.nextRace = nextRaceRes.value;
-      renderNextRace(nextRaceRes.value);
-    } else {
-      renderNextRace(null);
-    }
-  
     if (driversRes.status === 'fulfilled') {
       homeState.drivers = driversRes.value;
       renderTopDriversSummary(driversRes.value);
     } else {
       renderErrorState(driversEl, 'Erro ao carregar pilotos.', () => loadHomeData(true));
     }
-  
+
     if (constructorsRes.status === 'fulfilled') {
       homeState.constructors = constructorsRes.value;
       renderTopConstructorsSummary(constructorsRes.value);
     } else {
       renderErrorState(constructorsEl, 'Erro ao carregar equipas.', () => loadHomeData(true));
+    }
+
+    if (nextRaceRes.status === 'fulfilled') {
+      homeState.nextRace = nextRaceRes.value;
+      renderNextRace(nextRaceRes.value, homeState);
+    } else {
+      homeState.nextRace = null;
+      renderNextRace(null, homeState);
     }
   }
   

@@ -1,4 +1,5 @@
 import { getTeamColor } from '../data/teams.js';
+import { DEFAULT_SEASON } from '../config.js';
 import {
   escapeHtml,
   formatLisbonDate,
@@ -240,7 +241,115 @@ function renderWeekendSchedule(race) {
     .join('');
 }
 
-export function renderNextRace(race) {
+function renderSeasonFinaleSummary(summary) {
+  const finaleEl = document.getElementById('season-finale-summary');
+  if (!finaleEl) return;
+
+  const drivers = summary?.drivers || [];
+  const constructors = summary?.constructors || [];
+  const lastRace = summary?.lastRace || null;
+
+  if (!drivers.length && !constructors.length) {
+    finaleEl.innerHTML = '';
+    finaleEl.classList.add('is-hidden');
+    return;
+  }
+
+  const wdc = drivers[0];
+  const wcc = constructors[0];
+  const runnerUp = drivers[1];
+
+  const wdcTeamList = wdc?.Constructors || [];
+  const wdcTeam = wdcTeamList[wdcTeamList.length - 1] || wdcTeamList[0];
+  const wdcColor = getTeamColor(wdcTeam?.constructorId);
+  const wdcName = wdc
+    ? escapeHtml(`${wdc.Driver?.givenName || ''} ${wdc.Driver?.familyName || ''}`.trim())
+    : 'N/D';
+  const wdcId = wdc?.Driver?.driverId || '';
+  const wdcPts = wdc ? formatPoints(wdc.points) : '0';
+  const wdcWins = Number(wdc?.wins) || 0;
+
+  const wccColor = getTeamColor(wcc?.Constructor?.constructorId);
+  const wccName = wcc ? escapeHtml(wcc.Constructor?.name || 'N/D') : 'N/D';
+  const wccId = wcc?.Constructor?.constructorId || '';
+  const wccPts = wcc ? formatPoints(wcc.points) : '0';
+  const wccWins = Number(wcc?.wins) || 0;
+
+  const totalRounds = Number(lastRace?.round) || '—';
+  const titleMargin =
+    wdc && runnerUp ? Math.max(0, Number(wdc.points) - Number(runnerUp.points)) : null;
+
+  const top3Html = drivers
+    .slice(0, 3)
+    .map((entry, idx) => {
+      const tList = entry.Constructors || [];
+      const team = tList[tList.length - 1] || tList[0];
+      const color = getTeamColor(team?.constructorId);
+      const name = escapeHtml(
+        `${entry.Driver?.givenName || ''} ${entry.Driver?.familyName || ''}`.trim()
+      );
+      const id = entry.Driver?.driverId || '';
+      const link = id
+        ? `<a href="./driver.html?id=${encodeURIComponent(id)}" class="table-entity-link"><strong>${name}</strong></a>`
+        : `<strong>${name}</strong>`;
+
+      return `
+        <div class="finale-top3-row" style="--team-color: ${color};">
+          <span class="finale-top3-pos">P${idx + 1}</span>
+          <span class="finale-top3-name">${link}</span>
+          <span class="finale-top3-pts">${formatPoints(entry.points)} pts</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  finaleEl.classList.remove('is-hidden');
+  finaleEl.innerHTML = `
+    <div class="finale-grid">
+      <div class="finale-card" style="--team-color: ${wdcColor};">
+        <span class="finale-kicker">Campeão de Pilotos</span>
+        <h3 class="finale-title">
+          ${wdcId ? `<a href="./driver.html?id=${encodeURIComponent(wdcId)}" class="table-entity-link">${wdcName}</a>` : wdcName}
+        </h3>
+        <p class="finale-sub">${escapeHtml(wdcTeam?.name || '-')} • ${wdcPts} pts • ${wdcWins} vitórias</p>
+      </div>
+
+      <div class="finale-card" style="--team-color: ${wccColor};">
+        <span class="finale-kicker">Campeão de Construtores</span>
+        <h3 class="finale-title">
+          ${wccId ? `<a href="./team.html?id=${encodeURIComponent(wccId)}" class="table-entity-link">${wccName}</a>` : wccName}
+        </h3>
+        <p class="finale-sub">${wccPts} pts • ${wccWins} vitórias</p>
+      </div>
+
+      <div class="finale-card finale-card--top3">
+        <span class="finale-kicker">Top 3 Final</span>
+        <div class="finale-top3-list">${top3Html}</div>
+      </div>
+    </div>
+
+    <div class="finale-stats">
+      <div class="finale-stat">
+        <span class="finale-stat-val">${escapeHtml(String(totalRounds))}</span>
+        <span class="finale-stat-label">Grandes Prémios</span>
+      </div>
+      <div class="finale-stat">
+        <span class="finale-stat-val">${wdcWins}</span>
+        <span class="finale-stat-label">Vitórias do Campeão</span>
+      </div>
+      <div class="finale-stat">
+        <span class="finale-stat-val">${titleMargin !== null ? `+${formatPoints(titleMargin)} pts` : '—'}</span>
+        <span class="finale-stat-label">Margem P1 → P2</span>
+      </div>
+    </div>
+  `;
+}
+
+export function renderNextRace(race, seasonSummary = null) {
+  const panelEl = document.getElementById('next-race-panel');
+  const kickerEl = panelEl?.querySelector('.section-kicker');
+  const countdownEl = panelEl?.querySelector('.countdown-grid');
+  const finaleEl = document.getElementById('season-finale-summary');
   const nameEl = document.getElementById('next-race-name');
   const metaEl = document.getElementById('next-race-meta');
   const dEl = document.getElementById('cd-days');
@@ -256,14 +365,18 @@ export function renderNextRace(race) {
   }
 
   if (!race) {
-    nameEl.textContent = 'Época Concluída';
+    if (kickerEl) kickerEl.textContent = 'Fim de Época';
+    nameEl.textContent = `Época ${DEFAULT_SEASON} Concluída`;
     if (metaEl) metaEl.textContent = 'Todas as corridas programadas da época foram disputadas.';
-    [dEl, hEl, mEl, sEl].forEach((el) => {
-      el.textContent = '00';
-    });
+    countdownEl?.classList.add('is-hidden');
     renderWeekendSchedule(null);
+    renderSeasonFinaleSummary(seasonSummary);
     return;
   }
+
+  if (kickerEl) kickerEl.textContent = 'Próxima Corrida';
+  countdownEl?.classList.remove('is-hidden');
+  finaleEl?.classList.add('is-hidden');
 
   const targetDate = new Date(`${race.date}T${race.time || '14:00:00Z'}`);
   const formatted = formatLisbonDateTime(race.date, race.time || '14:00:00Z');
