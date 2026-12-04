@@ -3372,3 +3372,8 @@ html.pref-light-mode .grid-driver-tile {
   background-color: var(--bg-surface);
   color: var(--text-primary);
 }
+
+#compare-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

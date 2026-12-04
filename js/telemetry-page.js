@@ -659,7 +659,26 @@ function bindEvents() {
     if (key) loadSession(key);
   });
 
-  document.getElementById('compare-btn')?.addEventListener('click', () => runComparison());
+  let compareLocked = false;
+  document.getElementById('compare-btn')?.addEventListener('click', async (e) => {
+    if (compareLocked) return;
+    const btn = e.currentTarget;
+    const originalText = btn.textContent;
+
+    compareLocked = true;
+    btn.disabled = true;
+    btn.textContent = 'A carregar...';
+
+    try {
+      await runComparison();
+    } finally {
+      setTimeout(() => {
+        compareLocked = false;
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }, 2000);
+    }
+  });
 
   document.getElementById('filter-outliers')?.addEventListener('change', (e) => {
     if (!state.lastComparison || state.sessionType === 'qualifying') return;
