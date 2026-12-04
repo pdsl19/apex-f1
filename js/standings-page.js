@@ -1,9 +1,11 @@
 import {
     getDriverStandings,
     getConstructorStandings,
+    getSeasonSchedule,
     getSeasonAllResults,
     getSeasonAllSprintResults,
   } from './api/jolpica.js';
+import { initChampionshipSimulator } from './ui/championship-simulator.js';
   import { formatLisbonClock } from './ui/formatters.js';
   import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
   import { renderDriverStandings, renderConstructorStandings } from './ui/standings.js';
@@ -21,6 +23,8 @@ import { initAccessibleTabs } from './ui/a11y.js';
     evolutionMode: 'drivers',
     allRacesResults: [],
     allSprintResults: [],
+    schedule: [],
+    simulatorLoaded: false,
   };
   
   function hasDataChanged(prev, next) {
@@ -112,39 +116,74 @@ import { initAccessibleTabs } from './ui/a11y.js';
     }
   }
   
+  async function loadSimulatorData() {
+    const simView = document.getElementById('simulator-view');
+    if (!simView) return;
+
+    if (state.simulatorLoaded && state.schedule.length) {
+      return;
+    }
+
+    renderSkeleton(simView, 3, 90);
+
+    try {
+      const res = await getSeasonSchedule();
+      const schedule = Array.isArray(res) ? res : res?.data || [];
+      state.schedule = schedule;
+      state.simulatorLoaded = true;
+
+      initChampionshipSimulator({
+        container: simView,
+        drivers: state.driverStandings,
+        schedule: state.schedule,
+      });
+    } catch {
+      renderErrorState(simView, 'Não foi possível carregar o calendário para o simulador.', () => {
+        state.simulatorLoaded = false;
+        loadSimulatorData();
+      });
+    }
+  }
+
   function switchTab(tab) {
     state.activeTab = tab;
     const tabDrivers = document.getElementById('tab-drivers');
     const tabConstructors = document.getElementById('tab-constructors');
     const tabEvolution = document.getElementById('tab-evolution');
+    const tabSimulator = document.getElementById('tab-simulator');
     const tableView = document.getElementById('standings-table-view');
     const evoView = document.getElementById('evolution-view');
+    const simView = document.getElementById('simulator-view');
     const titleEl = document.getElementById('standings-title');
-  
+
     [
       [tabDrivers, 'drivers'],
       [tabConstructors, 'constructors'],
       [tabEvolution, 'evolution'],
+      [tabSimulator, 'simulator'],
     ].forEach(([btn, key]) => {
       if (!btn) return;
       const active = key === tab;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
     });
-  
+
+    tableView?.classList.toggle('is-hidden', tab === 'evolution' || tab === 'simulator');
+    evoView?.classList.toggle('is-hidden', tab !== 'evolution');
+    simView?.classList.toggle('is-hidden', tab !== 'simulator');
+
     if (tab === 'evolution') {
-      tableView?.classList.add('is-hidden');
-      evoView?.classList.remove('is-hidden');
       if (titleEl) titleEl.textContent = 'Evolução do Campeonato';
       loadEvolutionData();
+    } else if (tab === 'simulator') {
+      if (titleEl) titleEl.textContent = 'Simulador do Mundial';
+      loadSimulatorData();
+    } else if (tab === 'drivers') {
+      if (titleEl) titleEl.textContent = 'Classificação de Pilotos';
+      renderDriverStandings(state.driverStandings);
     } else {
-      evoView?.classList.add('is-hidden');
-      tableView?.classList.remove('is-hidden');
-      if (tab === 'drivers') {
-        renderDriverStandings(state.driverStandings);
-      } else {
-        renderConstructorStandings(state.constructorStandings);
-      }
+      if (titleEl) titleEl.textContent = 'Classificação de Construtores';
+      renderConstructorStandings(state.constructorStandings);
     }
   }
   
@@ -199,6 +238,7 @@ import { initAccessibleTabs } from './ui/a11y.js';
     document.getElementById('tab-drivers')?.addEventListener('click', () => switchTab('drivers'));
     document.getElementById('tab-constructors')?.addEventListener('click', () => switchTab('constructors'));
     document.getElementById('tab-evolution')?.addEventListener('click', () => switchTab('evolution'));
+    document.getElementById('tab-simulator')?.addEventListener('click', () => switchTab('simulator'));
   
     const evoDriversBtn = document.getElementById('evo-mode-drivers');
     const evoConstructorsBtn = document.getElementById('evo-mode-constructors');
