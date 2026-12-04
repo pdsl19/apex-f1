@@ -81,6 +81,6 @@
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   
     /* Layout */
-    --container-max: 1280px;
+    --container-max: 1480px;
     --nav-height: 64px;
   }
