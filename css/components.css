@@ -3336,3 +3336,39 @@ html.pref-light-mode .grid-driver-tile {
     background-color: var(--bg-surface);
     color: var(--text-primary);
   }
+
+  /* ==========================================================================
+   LOTE M: SELETOR HISTÓRICO DE ÉPOCAS
+   ========================================================================== */
+
+.standings-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.season-select {
+  height: 36px;
+  padding: 0 12px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.season-select:focus {
+  outline: none;
+  border-color: var(--f1-red);
+}
+
+.season-select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}

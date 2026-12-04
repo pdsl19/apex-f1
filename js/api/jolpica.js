@@ -29,18 +29,20 @@ async function fetchJolpica(endpoint, mapFn, options = {}) {
 }
 
 export function getDriverStandings(options = {}) {
+  const { season = 'current', ...rest } = options;
   return fetchJolpica(
-    '/current/driverStandings.json',
+    `/${encodeURIComponent(season)}/driverStandings.json`,
     (json) => json.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [],
-    options
+    rest
   );
 }
 
 export function getConstructorStandings(options = {}) {
+  const { season = 'current', ...rest } = options;
   return fetchJolpica(
-    '/current/constructorStandings.json',
+    `/${encodeURIComponent(season)}/constructorStandings.json`,
     (json) => json.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [],
-    options
+    rest
   );
 }
 
@@ -134,12 +136,15 @@ async function fetchAllPaginatedRaces(path, { onProgress, forceRefresh = false }
 }
 
 export function getSeasonAllResults(options = {}) {
-  return fetchAllPaginatedRaces('/current/results.json', options);
+  const { season = 'current', ...rest } = options;
+  return fetchAllPaginatedRaces(`/${encodeURIComponent(season)}/results.json`, rest);
 }
 
 export function getSeasonAllSprintResults(options = {}) {
-  return fetchAllPaginatedRaces('/current/sprint.json', options);
+  const { season = 'current', ...rest } = options;
+  return fetchAllPaginatedRaces(`/${encodeURIComponent(season)}/sprint.json`, rest);
 }
+
 
 export function getCircuitWinners(circuitId, options = {}) {
   return fetchJolpica(

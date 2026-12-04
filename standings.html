@@ -90,19 +90,31 @@
           <h1 id="standings-title" class="hero-title">Classificação de Pilotos</h1>
         </div>
 
-        <div class="filter-bar" role="tablist" aria-label="Tipo de classificação">
-          <button id="tab-drivers" type="button" role="tab" aria-selected="true" class="filter-btn is-active">
-            Pilotos
-          </button>
-          <button id="tab-constructors" type="button" role="tab" aria-selected="false" class="filter-btn">
-            Construtores
-          </button>
-          <button id="tab-evolution" type="button" role="tab" aria-selected="false" class="filter-btn">
-            Evolução
-          </button>
-          <button id="tab-simulator" type="button" role="tab" aria-selected="false" class="filter-btn">
-            Simulador
-          </button>
+        <div class="standings-controls">
+          <select id="season-select" class="season-select" aria-label="Selecionar época">
+            <option value="current" selected>Época 2026</option>
+            <option value="2025">Época 2025</option>
+            <option value="2024">Época 2024</option>
+            <option value="2023">Época 2023</option>
+            <option value="2022">Época 2022</option>
+            <option value="2021">Época 2021</option>
+            <option value="2020">Época 2020</option>
+          </select>
+
+          <div class="filter-bar" role="tablist" aria-label="Tipo de classificação">
+            <button id="tab-drivers" type="button" role="tab" aria-selected="true" class="filter-btn is-active">
+              Pilotos
+            </button>
+            <button id="tab-constructors" type="button" role="tab" aria-selected="false" class="filter-btn">
+              Construtores
+            </button>
+            <button id="tab-evolution" type="button" role="tab" aria-selected="false" class="filter-btn">
+              Evolução
+            </button>
+            <button id="tab-simulator" type="button" role="tab" aria-selected="false" class="filter-btn">
+              Simulador
+            </button>
+          </div>
         </div>
       </div>
 
