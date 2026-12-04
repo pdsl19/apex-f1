@@ -10,7 +10,9 @@ import {
   getDriverPits,
   getSafetyCarEvents,
   getDriverCarData,
+  getDriverLocation,
 } from './api/openf1.js';
+import { renderTrackDominance } from './ui/track-dominance.js';
 import { escapeHtml, formatLisbonClock, formatCacheAge } from './ui/formatters.js';
 import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
 import { renderWeather, renderTelemetryComparison, findBestLap } from './ui/telemetry.js';
@@ -400,6 +402,10 @@ async function runComparison(customNotice = null) {
 
     if (state.activeChartTab === 'speed') {
       await loadSpeedTrace();
+    } else if (state.activeChartTab === 'dominance') {
+      await loadTrackDominance();
+    } else if (state.activeChartTab === 'dominance') {
+      await loadTrackDominance();
     }
   } catch {
     showOpenF1LiveLock('Não foi possível obter os tempos por volta e stints.', () =>
@@ -495,6 +501,24 @@ async function loadSpeedTrace(forceRefresh = false) {
       return;
     }
 
+    state.lastSpeedPayload = {
+      traceKey,
+      driver1,
+      driver2,
+      win1,
+      win2,
+      carData1,
+      carData2,
+    };
+    state.lastSpeedPayload = {
+      traceKey,
+      driver1,
+      driver2,
+      win1,
+      win2,
+      carData1,
+      carData2,
+    };
     state.speedTraceKey = traceKey;
   } catch {
     canvasWrap?.classList.add('is-hidden');
@@ -506,29 +530,110 @@ async function loadSpeedTrace(forceRefresh = false) {
   }
 }
 
+async function loadTrackDominance(forceRefresh = false) {
+  const canvas = document.getElementById('dominance-canvas');
+  const summaryEl = document.getElementById('dominance-summary');
+  const legendEl = document.getElementById('dominance-legend');
+  if (!canvas) return;
+
+  if (summaryEl) {
+    summaryEl.innerHTML = `<span class="section-subtitle">A carregar traçado GPS e dominância por setor...</span>`;
+  }
+
+  await loadSpeedTrace(forceRefresh);
+  const payload = state.lastSpeedPayload;
+  if (!payload) {
+    if (summaryEl) {
+      summaryEl.innerHTML = `<span class="section-subtitle">Sem dados de telemetria disponíveis para gerar o mapa de dominância.</span>`;
+    }
+    return;
+  }
+
+  const { traceKey, driver1, driver2, win1, win2, carData1, carData2 } = payload;
+  if (!forceRefresh && state.dominanceKey === traceKey && state.lastLocationPoints?.length) {
+    drawDominance(canvas, summaryEl, legendEl, state.lastLocationPoints, payload);
+    return;
+  }
+
+  try {
+    const refWin = win1 || win2;
+    const refDriver = win1 ? driver1 : driver2;
+    const locationPoints = refWin
+      ? await getDriverLocation(
+          state.selectedSessionKey,
+          refDriver.driver_number,
+          refWin.startIso,
+          refWin.endIso,
+          { forceRefresh }
+        )
+      : [];
+
+    state.lastLocationPoints = locationPoints;
+    state.dominanceKey = traceKey;
+    drawDominance(canvas, summaryEl, legendEl, locationPoints, payload);
+  } catch {
+    if (summaryEl) {
+      summaryEl.innerHTML = `<span class="section-subtitle">Dados GPS indisponíveis na OpenF1 para esta sessão.</span>`;
+    }
+  }
+}
+
+function drawDominance(canvas, summaryEl, legendEl, locationPoints, payload) {
+  const { driver1, driver2, carData1, carData2 } = payload;
+  const color1 = driver1?.team_colour ? `#${driver1.team_colour}` : '#e10600';
+  let color2 = driver2?.team_colour ? `#${driver2.team_colour}` : '#38bdf8';
+  if (color1.toLowerCase() === color2.toLowerCase()) {
+    color2 = color1.toLowerCase() === '#38bdf8' ? '#f5a623' : '#38bdf8';
+  }
+
+  renderTrackDominance({
+    canvas,
+    summaryEl,
+    legendEl,
+    locationPoints,
+    carData1,
+    carData2,
+    driver1,
+    driver2,
+    color1,
+    color2,
+  });
+}
+
 function switchChartTab(tab) {
   state.activeChartTab = tab;
   const lapsTabBtn = document.getElementById('chart-tab-laps');
   const speedTabBtn = document.getElementById('chart-tab-speed');
+  const dominanceTabBtn = document.getElementById('chart-tab-dominance');
   const lapsPanel = document.getElementById('laps-chart-panel');
   const speedPanel = document.getElementById('speed-chart-panel');
+  const dominancePanel = document.getElementById('dominance-chart-panel');
   const noteEl = document.getElementById('lap-chart-note');
 
+  const isLaps = tab === 'laps';
   const isSpeed = tab === 'speed';
-  lapsTabBtn?.classList.toggle('is-active', !isSpeed);
-  lapsTabBtn?.setAttribute('aria-selected', String(!isSpeed));
+  const isDominance = tab === 'dominance';
+
+  lapsTabBtn?.classList.toggle('is-active', isLaps);
+  lapsTabBtn?.setAttribute('aria-selected', String(isLaps));
   speedTabBtn?.classList.toggle('is-active', isSpeed);
   speedTabBtn?.setAttribute('aria-selected', String(isSpeed));
+  dominanceTabBtn?.classList.toggle('is-active', isDominance);
+  dominanceTabBtn?.setAttribute('aria-selected', String(isDominance));
 
-  lapsPanel?.classList.toggle('is-hidden', isSpeed);
+  lapsPanel?.classList.toggle('is-hidden', !isLaps);
   speedPanel?.classList.toggle('is-hidden', !isSpeed);
-  if (noteEl && isSpeed) noteEl.classList.add('is-hidden');
-  if (noteEl && !isSpeed && state.sessionType === 'qualifying') {
+  dominancePanel?.classList.toggle('is-hidden', !isDominance);
+
+  if (noteEl && !isLaps) noteEl.classList.add('is-hidden');
+  if (noteEl && isLaps && state.sessionType === 'qualifying') {
     noteEl.classList.remove('is-hidden');
   }
 
   if (isSpeed) {
     loadSpeedTrace();
+  } else if (isDominance) {
+    loadTrackDominance();
   }
 }
 
@@ -547,6 +652,7 @@ function bindEvents() {
 
   document.getElementById('chart-tab-laps')?.addEventListener('click', () => switchChartTab('laps'));
   document.getElementById('chart-tab-speed')?.addEventListener('click', () => switchChartTab('speed'));
+  document.getElementById('chart-tab-dominance')?.addEventListener('click', () => switchChartTab('dominance'));
 
   document.getElementById('race-select')?.addEventListener('change', (e) => {
     const key = Number(e.target.value);

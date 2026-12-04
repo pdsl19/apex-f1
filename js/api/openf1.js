@@ -99,3 +99,11 @@ export function getDriverCarData(sessionKey, driverNumber, startIso, endIso, opt
     IMMUTABLE_STALE_MS
   );
 }
+export function getDriverLocation(sessionKey, driverNumber, startIso, endIso, options = {}) {
+  const params = new URLSearchParams({
+    session_key: String(sessionKey),
+    driver_number: String(driverNumber),
+  });
+  const query = `/location?${params.toString()}&date>=${encodeURIComponent(startIso)}&date<=${encodeURIComponent(endIso)}`;
+  return fetchOpenF1List(query, options, IMMUTABLE_STALE_MS);
+}

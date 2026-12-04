@@ -182,6 +182,15 @@
             >
               Velocidade (Melhor Volta)
             </button>
+            <button
+              id="chart-tab-dominance"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="filter-btn"
+            >
+              Mapa de Dominância
+            </button>
           </div>
           <span id="lap-chart-note" class="section-subtitle is-hidden"></span>
         </div>
@@ -203,6 +212,7 @@
                 <canvas id="speed-chart" aria-label="Gráfico de velocidade ao longo da melhor volta"></canvas>
               </div>
             </div>
+            
 
             <div class="chart-sub-block">
               <span class="chart-sub-label">Acelerador (%) &amp; Travão</span>
@@ -219,7 +229,16 @@
             </div>
           </div>
         </div>
-      </div>
+
+        <div id="dominance-chart-panel" class="is-hidden">
+          <div id="dominance-summary" class="speed-summary-bar"></div>
+          <div class="dominance-canvas-wrap">
+            <canvas id="dominance-canvas" aria-label="Mapa de dominância por setor no circuito"></canvas>
+          </div>
+          <div id="dominance-legend" class="dominance-legend"></div>
+        </div>
+
+        
 
       <div class="panel stints-panel">
         <span class="section-kicker">Estratégia de Pneus (Stints)</span>
