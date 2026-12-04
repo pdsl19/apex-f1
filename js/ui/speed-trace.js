@@ -2,11 +2,21 @@ import { escapeHtml } from './formatters.js';
 import { updateChartA11y } from './a11y.js';
 
 let speedChartInstance = null;
+let pedalsChartInstance = null;
+let gearChartInstance = null;
 
 function normalizeColor(hex) {
   if (!hex) return '#E10600';
   const clean = String(hex).trim().replace(/^#/, '');
   return /^[0-9a-fA-F]{6}$/.test(clean) ? `#${clean}` : '#E10600';
+}
+
+function hexToRgba(hex, alpha = 0.16) {
+  const clean = normalizeColor(hex).slice(1);
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 export function getLapTimeWindow(lap) {
@@ -27,10 +37,10 @@ export function getLapTimeWindow(lap) {
 }
 
 /**
- * Decima e normaliza as amostras de velocidade para 101 pontos (0% a 100% da volta),
- * reduzindo o volume de dados no grafico e alinhando ambos os pilotos no eixo X.
+ * Decima e normaliza qualquer canal de /car_data para 101 pontos (0% a 100% da volta),
+ * alinhando ambos os pilotos no eixo X.
  */
-function sampleSpeedSeries(carData = [], windowInfo, buckets = 100) {
+function sampleChannelSeries(carData = [], windowInfo, field, transform = (v) => v, buckets = 100) {
   if (!Array.isArray(carData) || !carData.length || !windowInfo) return [];
 
   const duration = windowInfo.endMs - windowInfo.startMs;
@@ -38,12 +48,12 @@ function sampleSpeedSeries(carData = [], windowInfo, buckets = 100) {
 
   const points = [];
   for (const sample of carData) {
-    const speed = Number(sample.speed);
+    const rawVal = Number(sample[field]);
     const ts = new Date(sample.date).getTime();
-    if (!Number.isFinite(speed) || Number.isNaN(ts)) continue;
+    if (!Number.isFinite(rawVal) || Number.isNaN(ts)) continue;
     const pct = ((ts - windowInfo.startMs) / duration) * 100;
     if (pct >= -1 && pct <= 101) {
-      points.push({ pct: Math.min(100, Math.max(0, pct)), speed });
+      points.push({ pct: Math.min(100, Math.max(0, pct)), val: transform(rawVal) });
     }
   }
 
@@ -62,11 +72,8 @@ function sampleSpeedSeries(carData = [], windowInfo, buckets = 100) {
     const curr = points[cursor];
     const next = points[Math.min(cursor + 1, points.length - 1)];
 
-    if (Math.abs(curr.pct - targetPct) <= Math.abs(next.pct - targetPct)) {
-      series[i] = curr.speed;
-    } else {
-      series[i] = next.speed;
-    }
+    series[i] =
+      Math.abs(curr.pct - targetPct) <= Math.abs(next.pct - targetPct) ? curr.val : next.val;
   }
 
   return series;
@@ -77,6 +84,28 @@ export function destroySpeedTraceChart() {
     speedChartInstance.destroy();
     speedChartInstance = null;
   }
+  if (pedalsChartInstance) {
+    pedalsChartInstance.destroy();
+    pedalsChartInstance = null;
+  }
+  if (gearChartInstance) {
+    gearChartInstance.destroy();
+    gearChartInstance = null;
+  }
+}
+
+function getBaseTooltipOptions(valueFormatter) {
+  return {
+    backgroundColor: '#101017',
+    borderColor: '#38383F',
+    borderWidth: 1,
+    titleColor: '#FFFFFF',
+    bodyColor: '#D0D0D2',
+    callbacks: {
+      title: (items) => `Progresso da volta: ${items[0]?.label || ''}`,
+      label: (ctx) => valueFormatter(ctx),
+    },
+  };
 }
 
 export function renderSpeedTrace({
@@ -95,12 +124,19 @@ export function renderSpeedTrace({
 
   if (!canvas || typeof Chart === 'undefined') return false;
 
-  const series1 = sampleSpeedSeries(carData1, window1, 100);
-  const series2 = sampleSpeedSeries(carData2, window2, 100);
+  const speed1 = sampleChannelSeries(carData1, window1, 'speed');
+  const speed2 = sampleChannelSeries(carData2, window2, 'speed');
 
-  if (!series1.length && !series2.length) {
+  if (!speed1.length && !speed2.length) {
     return false;
   }
+
+  const throttle1 = sampleChannelSeries(carData1, window1, 'throttle');
+  const throttle2 = sampleChannelSeries(carData2, window2, 'throttle');
+  const brake1 = sampleChannelSeries(carData1, window1, 'brake', (v) => (v > 0 ? 100 : 0));
+  const brake2 = sampleChannelSeries(carData2, window2, 'brake', (v) => (v > 0 ? 100 : 0));
+  const gear1 = sampleChannelSeries(carData1, window1, 'n_gear');
+  const gear2 = sampleChannelSeries(carData2, window2, 'n_gear');
 
   const color1 = normalizeColor(driver1?.team_colour);
   const rawColor2 = normalizeColor(driver2?.team_colour);
@@ -111,26 +147,43 @@ export function renderSpeedTrace({
   const code2 = driver2.name_acronym || `#${driver2.driver_number}`;
 
   if (summaryEl) {
-    const statsText = (code, series, lapNum, color) => {
-      const vals = series.filter((v) => Number.isFinite(v));
+    const statsText = (code, speedSeries, throttleSeries, lapNum, color) => {
+      const vals = speedSeries.filter((v) => Number.isFinite(v));
       if (!vals.length) return '';
       const maxV = Math.round(Math.max(...vals));
       const avgV = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+
+      const tVals = throttleSeries.filter((v) => Number.isFinite(v));
+      const fullThrottlePct = tVals.length
+        ? Math.round((tVals.filter((v) => v >= 99).length / tVals.length) * 100)
+        : null;
+      const throttlePart = fullThrottlePct !== null ? ` · Fundo ${fullThrottlePct}%` : '';
+
       return `
         <div class="speed-summary-pill" style="--swatch-color: ${color};">
           <span class="speed-summary-dot"></span>
           <strong>${escapeHtml(code)}</strong>
-          <span>V${escapeHtml(lapNum)} · Máx ${maxV} km/h · Média ${avgV} km/h</span>
+          <span>V${escapeHtml(lapNum)} · Máx ${maxV} km/h · Média ${avgV} km/h${throttlePart}</span>
         </div>
       `;
     };
 
     summaryEl.innerHTML =
-      statsText(code1, series1, lapNum1, color1) + statsText(code2, series2, lapNum2, color2);
+      statsText(code1, speed1, throttle1, lapNum1, color1) +
+      statsText(code2, speed2, throttle2, lapNum2, color2);
   }
 
   const labels = Array.from({ length: 101 }, (_, idx) => `${idx}%`);
+  const xAxisConfig = {
+    ticks: {
+      color: '#949498',
+      font: { family: 'JetBrains Mono', size: 11 },
+      maxTicksLimit: 11,
+    },
+    grid: { color: 'rgba(56, 56, 63, 0.35)' },
+  };
 
+  // 1. Gráfico de Velocidade
   speedChartInstance = new Chart(canvas, {
     type: 'line',
     data: {
@@ -138,7 +191,7 @@ export function renderSpeedTrace({
       datasets: [
         {
           label: `${code1} (V${lapNum1})`,
-          data: series1,
+          data: speed1,
           borderColor: color1,
           backgroundColor: color1,
           borderWidth: 2,
@@ -148,7 +201,7 @@ export function renderSpeedTrace({
         },
         {
           label: `${code2} (V${lapNum2})`,
-          data: series2,
+          data: speed2,
           borderColor: color2,
           backgroundColor: color2,
           borderWidth: 2,
@@ -170,27 +223,10 @@ export function renderSpeedTrace({
             font: { family: 'JetBrains Mono', size: 12 },
           },
         },
-        tooltip: {
-          backgroundColor: '#101017',
-          borderColor: '#38383F',
-          borderWidth: 1,
-          titleColor: '#FFFFFF',
-          bodyColor: '#D0D0D2',
-          callbacks: {
-            title: (items) => `Progresso da volta: ${items[0]?.label || ''}`,
-            label: (ctx) => `${ctx.dataset.label}: ${Math.round(ctx.parsed.y)} km/h`,
-          },
-        },
+        tooltip: getBaseTooltipOptions((ctx) => `${ctx.dataset.label}: ${Math.round(ctx.parsed.y)} km/h`),
       },
       scales: {
-        x: {
-          ticks: {
-            color: '#949498',
-            font: { family: 'JetBrains Mono', size: 11 },
-            maxTicksLimit: 11,
-          },
-          grid: { color: 'rgba(56, 56, 63, 0.35)' },
-        },
+        x: xAxisConfig,
         y: {
           title: {
             display: true,
@@ -205,14 +241,165 @@ export function renderSpeedTrace({
     },
   });
 
-  const max1 = Math.round(Math.max(0, ...series1.filter(Number.isFinite)));
-  const max2 = Math.round(Math.max(0, ...series2.filter(Number.isFinite)));
+  // 2. Gráfico de Acelerador (%) & Travão
+  const pedalsCanvas = document.getElementById('throttle-brake-chart');
+  if (pedalsCanvas) {
+    pedalsChartInstance = new Chart(pedalsCanvas, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: `${code1} Acel.`,
+            data: throttle1,
+            borderColor: color1,
+            backgroundColor: color1,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+            tension: 0.1,
+          },
+          {
+            label: `${code2} Acel.`,
+            data: throttle2,
+            borderColor: color2,
+            backgroundColor: color2,
+            borderWidth: 2,
+            borderDash: sameTeam ? [6, 4] : [],
+            pointRadius: 0,
+            pointHoverRadius: 3,
+            tension: 0.1,
+          },
+          {
+            label: `${code1} Travão`,
+            data: brake1,
+            borderColor: hexToRgba(color1, 0.75),
+            backgroundColor: hexToRgba(color1, 0.14),
+            borderWidth: 1.25,
+            borderDash: [2, 2],
+            stepped: true,
+            fill: true,
+            pointRadius: 0,
+          },
+          {
+            label: `${code2} Travão`,
+            data: brake2,
+            borderColor: hexToRgba(color2, 0.75),
+            backgroundColor: hexToRgba(color2, 0.12),
+            borderWidth: 1.25,
+            borderDash: [2, 2],
+            stepped: true,
+            fill: true,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            labels: {
+              color: '#D0D0D2',
+              font: { family: 'JetBrains Mono', size: 11 },
+              boxWidth: 14,
+            },
+          },
+          tooltip: getBaseTooltipOptions((ctx) => {
+            const val = Math.round(ctx.parsed.y);
+            if (ctx.dataset.label.includes('Travão')) {
+              return `${ctx.dataset.label}: ${val > 0 ? 'ON' : 'OFF'}`;
+            }
+            return `${ctx.dataset.label}: ${val}%`;
+          }),
+        },
+        scales: {
+          x: xAxisConfig,
+          y: {
+            min: 0,
+            max: 105,
+            ticks: {
+              color: '#949498',
+              font: { family: 'JetBrains Mono', size: 11 },
+              stepSize: 50,
+              callback: (v) => (v <= 100 ? `${v}%` : ''),
+            },
+            grid: { color: 'rgba(56, 56, 63, 0.35)' },
+          },
+        },
+      },
+    });
+  }
+
+  // 3. Gráfico de Mudanças (1 a 8)
+  const gearCanvas = document.getElementById('gear-chart');
+  if (gearCanvas) {
+    gearChartInstance = new Chart(gearCanvas, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: `${code1} Mudança`,
+            data: gear1,
+            borderColor: color1,
+            backgroundColor: color1,
+            borderWidth: 2,
+            stepped: true,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+          },
+          {
+            label: `${code2} Mudança`,
+            data: gear2,
+            borderColor: color2,
+            backgroundColor: color2,
+            borderWidth: 2,
+            borderDash: sameTeam ? [6, 4] : [],
+            stepped: true,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            labels: {
+              color: '#D0D0D2',
+              font: { family: 'JetBrains Mono', size: 11 },
+              boxWidth: 14,
+            },
+          },
+          tooltip: getBaseTooltipOptions((ctx) => `${ctx.dataset.label}: ${Math.round(ctx.parsed.y)}ª`),
+        },
+        scales: {
+          x: xAxisConfig,
+          y: {
+            min: 1,
+            max: 8,
+            ticks: {
+              color: '#949498',
+              font: { family: 'JetBrains Mono', size: 11 },
+              stepSize: 1,
+            },
+            grid: { color: 'rgba(56, 56, 63, 0.35)' },
+          },
+        },
+      },
+    });
+  }
+
+  const max1 = Math.round(Math.max(0, ...speed1.filter(Number.isFinite)));
+  const max2 = Math.round(Math.max(0, ...speed2.filter(Number.isFinite)));
   updateChartA11y(
     canvas,
-    `Traçado de velocidade da melhor volta entre ${code1} (máxima ${max1} km/h) e ${code2} (máxima ${max2} km/h).`
+    `Traçado de velocidade, acelerador, travão e mudanças da melhor volta entre ${code1} (máxima ${max1} km/h) e ${code2} (máxima ${max2} km/h).`
   );
-
-
 
   return true;
 }

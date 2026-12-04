@@ -194,8 +194,27 @@
         <div id="speed-chart-panel" class="is-hidden">
           <div id="speed-trace-summary" class="speed-summary-bar"></div>
           <div id="speed-trace-state"></div>
-          <div id="speed-canvas-wrap" class="chart-canvas-wrap is-hidden">
-            <canvas id="speed-chart" aria-label="Gráfico de velocidade ao longo da melhor volta"></canvas>
+          <div id="speed-canvas-wrap" class="speed-charts-stack is-hidden">
+            <div class="chart-sub-block">
+              <span class="chart-sub-label">Velocidade (km/h)</span>
+              <div class="chart-canvas-wrap">
+                <canvas id="speed-chart" aria-label="Gráfico de velocidade ao longo da melhor volta"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-sub-block">
+              <span class="chart-sub-label">Acelerador (%) &amp; Travão</span>
+              <div class="chart-canvas-wrap chart-canvas-wrap--sm">
+                <canvas id="throttle-brake-chart" aria-label="Gráfico de acelerador e travão ao longo da melhor volta"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-sub-block">
+              <span class="chart-sub-label">Mudança (Caixa de Velocidades)</span>
+              <div class="chart-canvas-wrap chart-canvas-wrap--xs">
+                <canvas id="gear-chart" aria-label="Gráfico de mudanças ao longo da melhor volta"></canvas>
+              </div>
+            </div>
           </div>
         </div>
       </div>

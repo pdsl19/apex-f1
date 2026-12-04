@@ -49,8 +49,52 @@ function startLisbonClock() {
   update();
   setInterval(update, 1000);
 }
+function clearOpenF1LiveLock() {
+  const main = document.getElementById('main-content');
+  main?.classList.remove('is-openf1-locked');
+  document.getElementById('telemetry-live-lock')?.remove();
+}
 
+function showOpenF1LiveLock(detailText, onRetry) {
+  const main = document.getElementById('main-content');
+  if (!main) return;
+
+  main.classList.add('is-openf1-locked');
+
+  let lockEl = document.getElementById('telemetry-live-lock');
+  if (!lockEl) {
+    lockEl = document.createElement('section');
+    lockEl.id = 'telemetry-live-lock';
+    lockEl.className = 'live-lock-screen';
+    main.appendChild(lockEl);
+  }
+
+  lockEl.innerHTML = `
+    <div class="panel live-lock-card live-lock-card--full" role="status">
+      <div class="live-lock-head">
+        <span class="live-lock-dot" aria-hidden="true"></span>
+        <span class="live-lock-kicker">Pit Wall Data · Sessão em Direto</span>
+      </div>
+      <h1 class="live-lock-title">Telemetria Temporariamente Indisponível</h1>
+      <p class="live-lock-text">
+        ${escapeHtml(detailText)} A OpenF1 restringe o acesso gratuito (incluindo sessões anteriores) enquanto decorre uma sessão oficial de Fórmula 1 em pista. Volta a abrir automaticamente assim que a sessão terminar.
+      </p>
+      <div class="live-lock-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-retry-openf1>Tentar de novo</button>
+        <a href="./calendar.html" class="btn btn-secondary btn-sm">Calendário e Resultados</a>
+        <a href="./standings.html" class="btn btn-secondary btn-sm">Classificação</a>
+        <a href="./grid.html" class="btn btn-secondary btn-sm">Grelha 2026</a>
+      </div>
+    </div>
+  `;
+
+  lockEl.querySelector('[data-retry-openf1]')?.addEventListener('click', () => {
+    clearOpenF1LiveLock();
+    if (typeof onRetry === 'function') onRetry();
+  });
+}
 function readTelemetryUrlParams() {
+  
   const params = new URLSearchParams(window.location.search);
   const rawType = (params.get('type') || '').toLowerCase();
   return {
@@ -140,6 +184,7 @@ async function loadTelemetrySessions(forceRefresh = false, urlOverride = null) {
   const faceoffEl = document.getElementById('faceoff-container');
 
   if (!raceSelect) return;
+  clearOpenF1LiveLock();
   updateSessionTypeUI();
   if (statusEl) {
     statusEl.textContent =
@@ -195,10 +240,9 @@ async function loadTelemetrySessions(forceRefresh = false, urlOverride = null) {
     raceSelect.value = String(key);
     await loadSession(key, urlOverride, notFoundMessage);
   } catch {
-    renderErrorState(faceoffEl, 'Não foi possível carregar as sessões de telemetria.', () =>
+    showOpenF1LiveLock('Não foi possível obter a lista de sessões.', () =>
       loadTelemetrySessions(true, urlOverride)
     );
-    if (statusEl) statusEl.textContent = 'Erro ao carregar sessões';
   }
 }
 
@@ -275,10 +319,9 @@ async function loadSession(sessionKey, urlOverride = null, customNotice = null) 
 
     await runComparison(customNotice);
   } catch {
-    renderErrorState(faceoffEl, 'Falha ao carregar os dados desta sessão.', () =>
+    showOpenF1LiveLock('Não foi possível carregar os dados desta sessão.', () =>
       loadSession(sessionKey)
     );
-    if (statusEl) statusEl.textContent = 'Erro na sessão';
   }
 }
 
@@ -350,10 +393,9 @@ async function runComparison(customNotice = null) {
       await loadSpeedTrace();
     }
   } catch {
-    renderErrorState(faceoffEl, 'Erro ao obter voltas dos pilotos na OpenF1.', () =>
+    showOpenF1LiveLock('Não foi possível obter os tempos por volta e stints.', () =>
       runComparison()
     );
-    if (statusEl) statusEl.textContent = 'Erro ao comparar';
   }
 }
 
@@ -447,8 +489,10 @@ async function loadSpeedTrace(forceRefresh = false) {
     state.speedTraceKey = traceKey;
   } catch {
     canvasWrap?.classList.add('is-hidden');
-    renderErrorState(stateEl, 'Não foi possível carregar o traçado de velocidade na OpenF1.', () =>
-      loadSpeedTrace(true)
+    renderErrorState(
+      stateEl,
+      'Telemetria de carro indisponível (a OpenF1 bloqueia pedidos durante sessões em direto).',
+      () => loadSpeedTrace(true)
     );
   }
 }

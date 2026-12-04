@@ -2545,3 +2545,116 @@
   .h2h-fill.is-leading {
     background-color: var(--team-color, var(--f1-red));
   }
+
+  /* ==========================================================================
+   LOTE G: TELEMETRIA AVANÇADA (ACELERADOR, TRAVÃO E MUDANÇAS)
+   ========================================================================== */
+
+.speed-charts-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.chart-sub-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chart-sub-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.chart-canvas-wrap--sm {
+  height: 210px;
+}
+
+.chart-canvas-wrap--xs {
+  height: 170px;
+}
+
+/* Aviso de API OpenF1 bloqueada durante sessões em direto */
+.live-lock-card {
+  grid-column: 1 / -1;
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--f1-red);
+  background-image: radial-gradient(
+    ellipse at 0% 0%,
+    color-mix(in srgb, var(--f1-red) 14%, transparent),
+    transparent 55%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.live-lock-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-lock-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--f1-red);
+  box-shadow: 0 0 8px var(--f1-red);
+}
+
+.live-lock-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--f1-red);
+}
+
+.live-lock-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.live-lock-text {
+  max-width: 66ch;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.live-lock-actions {
+  margin-top: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Modo página limpa quando a OpenF1 está bloqueada em direto */
+#main-content.is-openf1-locked > :not(#telemetry-live-lock) {
+  display: none !important;
+}
+
+.live-lock-screen {
+  min-height: 55vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--space-8);
+}
+
+.live-lock-card--full {
+  width: 100%;
+  max-width: 660px;
+  padding: var(--space-6);
+}
