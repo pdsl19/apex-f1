@@ -1,6 +1,20 @@
 import { getCircuitInfo } from './data/circuits.js';
 import { fetchRealTrackPath } from './api/tracks.js';
 import { formatLisbonClock } from './ui/formatters.js';
+import { initCommandPalette } from './ui/command-palette.js';
+
+function initMobileMenu() {
+  const btn = document.getElementById('mobile-menu-btn');
+  const menu = document.getElementById('mobile-menu');
+  if (!btn || !menu) return;
+
+  btn.addEventListener('click', () => {
+    const isOpen = !menu.classList.toggle('is-hidden');
+    btn.setAttribute('aria-expanded', String(isOpen));
+  });
+}
+
+
 import { renderErrorState } from './ui/states.js';
 
 function startLisbonClock() {
@@ -24,6 +38,10 @@ function prefersReducedMotion() {
 
 function initCircuitPage() {
   startLisbonClock();
+  initMobileMenu();
+  initCommandPalette();
+  initMobileMenu();
+  initCommandPalette();
 
   const params = new URLSearchParams(window.location.search);
   const circuitId = (params.get('id') || 'vegas').toLowerCase();

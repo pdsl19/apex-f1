@@ -18,6 +18,32 @@ import {
 import { renderFlagSvg } from './ui/flags.js';
 import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
 
+import { initCommandPalette } from './ui/command-palette.js';
+
+function initMobileMenu() {
+  const btn = document.getElementById('mobile-menu-btn');
+  const menu = document.getElementById('mobile-menu');
+  if (!btn || !menu) return;
+
+  btn.addEventListener('click', () => {
+    const isOpen = !menu.classList.toggle('is-hidden');
+    btn.setAttribute('aria-expanded', String(isOpen));
+  });
+}
+
+import { initCommandPalette } from './ui/command-palette.js';
+
+function initMobileMenu() {
+  const btn = document.getElementById('mobile-menu-btn');
+  const menu = document.getElementById('mobile-menu');
+  if (!btn || !menu) return;
+
+  btn.addEventListener('click', () => {
+    const isOpen = !menu.classList.toggle('is-hidden');
+    btn.setAttribute('aria-expanded', String(isOpen));
+  });
+}
+
 function startLisbonClock() {
   const timeEl = document.getElementById('lisbon-clock');
   const tzEl = document.getElementById('lisbon-tz');
@@ -330,4 +356,8 @@ async function loadTeamPage(forceRefresh = false) {
 }
 
 startLisbonClock();
+initMobileMenu();
+initCommandPalette();
+initMobileMenu();
+initCommandPalette();
 loadTeamPage();

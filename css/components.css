@@ -2940,3 +2940,84 @@
     opacity: 1;
     transform: translateY(0);
   }
+
+  /* ==========================================================================
+   AJUSTES VISUAIS DO MODO CLARO (Navbar, Botões Vermelhos e Logos Brancos)
+   ========================================================================== */
+
+/* 1. Navbar clara com sombra subtil */
+html.pref-light-mode .site-nav {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-bottom-color: var(--border-subtle);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+}
+
+/* 2. Texto branco garantido em botões e separadores vermelhos */
+html.pref-light-mode .btn-primary,
+html.pref-light-mode .segmented-btn.is-active,
+html.pref-light-mode .tab-btn.is-active,
+html.pref-light-mode .session-toggle-btn.is-active,
+html.pref-light-mode [aria-selected='true'].is-active,
+html.pref-light-mode [aria-pressed='true'].is-active {
+  color: #ffffff !important;
+}
+
+/* 3. Badge escuro para os logótipos brancos das equipas ficarem sempre visíveis */
+html.pref-light-mode .summary-logo-box,
+html.pref-light-mode .grid-team-logo-box,
+html.pref-light-mode .team-logo-box,
+html.pref-light-mode .profile-avatar--logo,
+html.pref-light-mode .table-logo-badge,
+html.pref-light-mode .table-logo-mini {
+  background-color: #15151e !important;
+  border-color: #262632 !important;
+  border-radius: 6px;
+}
+
+html.pref-light-mode .table-logo-badge,
+html.pref-light-mode .table-logo-mini {
+  padding: 3px;
+}
+
+html.pref-light-mode .grid-team-logo-box,
+html.pref-light-mode .team-logo-box {
+  padding: 6px 10px;
+}
+
+/* 4. Cartões de piloto na Grelha menos lavados */
+html.pref-light-mode .grid-driver-tile {
+  background-color: #f8f9fb;
+  border-color: var(--border-subtle);
+}
+
+/* ==========================================================================
+   LOTE J: BREADCRUMBS NAS PÁGINAS DE DETALHE
+   ========================================================================== */
+
+   .breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  
+  .breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  
+  .breadcrumb a:hover {
+    color: var(--f1-red);
+  }
+  
+  .breadcrumb-current {
+    color: var(--text-primary);
+    font-weight: 600;
+  }

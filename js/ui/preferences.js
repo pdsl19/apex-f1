@@ -1,6 +1,7 @@
 const PREFS_KEY = 'apex-f1-prefs';
 
 const DEFAULT_PREFS = {
+  lightMode: false,
   highContrast: false,
   largeText: false,
   reducedMotion: false,
@@ -27,6 +28,7 @@ function savePreferences(prefs) {
 
 export function applyPreferences(prefs = getPreferences()) {
   const root = document.documentElement;
+  root.classList.toggle('pref-light-mode', Boolean(prefs.lightMode));
   root.classList.toggle('pref-high-contrast', Boolean(prefs.highContrast));
   root.classList.toggle('pref-large-text', Boolean(prefs.largeText));
   root.classList.toggle('pref-reduced-motion', Boolean(prefs.reducedMotion));
@@ -83,6 +85,14 @@ function buildModal() {
       <div class="prefs-section">
         <h3 class="prefs-section-title">Acessibilidade Visual</h3>
         <div class="prefs-toggles">
+          <label class="prefs-toggle-row">
+            <span>
+              <strong>Modo Claro</strong>
+              <small>Alterna entre o tema escuro F1 Carbon e o tema claro editorial.</small>
+            </span>
+            <input type="checkbox" id="pref-light-mode" />
+          </label>
+
           <label class="prefs-toggle-row">
             <span>
               <strong>Alto Contraste</strong>
@@ -164,6 +174,7 @@ export function initPreferences() {
   }
 
   const overlay = buildModal();
+  const chkLight = overlay.querySelector('#pref-light-mode');
   const chkContrast = overlay.querySelector('#pref-high-contrast');
   const chkText = overlay.querySelector('#pref-large-text');
   const chkMotion = overlay.querySelector('#pref-reduced-motion');
@@ -171,6 +182,7 @@ export function initPreferences() {
 
   const syncInputs = () => {
     const prefs = getPreferences();
+    if (chkLight) chkLight.checked = prefs.lightMode;
     if (chkContrast) chkContrast.checked = prefs.highContrast;
     if (chkText) chkText.checked = prefs.largeText;
     if (chkMotion) chkMotion.checked = prefs.reducedMotion;
@@ -205,6 +217,8 @@ export function initPreferences() {
     }
   });
 
+  chkLight?.addEventListener('change', (e) => updatePref('lightMode', e.target.checked));
+  chkLight?.addEventListener('change', (e) => updatePref('lightMode', e.target.checked));
   chkContrast?.addEventListener('change', (e) => updatePref('highContrast', e.target.checked));
   chkText?.addEventListener('change', (e) => updatePref('largeText', e.target.checked));
   chkMotion?.addEventListener('change', (e) => updatePref('reducedMotion', e.target.checked));

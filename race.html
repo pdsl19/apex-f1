@@ -48,9 +48,11 @@
           <span id="lisbon-tz" class="nav-clock-tz">WET</span>
         </div>
 
-        <button id="cmd-trigger-btn" type="button" class="cmd-trigger" aria-label="Pesquisa rápida (Ctrl+K)">
-          <span>Ir para</span>
-          <kbd>Ctrl+K</kbd>
+        <button id="cmd-trigger-btn" type="button" class="cmd-trigger" aria-label="Pesquisa rápida (Ctrl+K)" title="Pesquisa rápida (Ctrl+K)">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5" />
+          </svg>
         </button>
 
         <button
@@ -81,9 +83,13 @@
 
   <main id="main-content" tabindex="-1" class="container site-main">
     <section class="section-block" aria-labelledby="race-page-title">
-      <div class="race-page-top">
-        <a href="./calendar.html" class="back-link">← Voltar ao Calendário</a>
-      </div>
+      <nav class="breadcrumb" aria-label="Navegação estrutural">
+        <a href="./index.html">Início</a>
+        <span aria-hidden="true">/</span>
+        <a href="./calendar.html">Calendário</a>
+        <span aria-hidden="true">/</span>
+        <span class="breadcrumb-current" aria-current="page">Resultados do GP</span>
+      </nav>
 
       <div class="section-header">
         <div>

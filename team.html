@@ -27,24 +27,69 @@
 <body>
   <a href="#main-content" class="skip-link">Saltar para o conteúdo</a>
 
-  <nav class="site-nav" aria-label="Navegação da equipa">
+  <nav class="site-nav" aria-label="Navegação principal">
     <div class="container nav-inner">
       <a href="./index.html" class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-name">APEX <span class="brand-slash">//</span> F1</span>
       </a>
+
+      <div class="nav-links">
+        <a href="./index.html" class="nav-link">Início</a>
+        <a href="./grid.html" class="nav-link">Grelha</a>
+        <a href="./calendar.html" class="nav-link">Calendário</a>
+        <a href="./standings.html" class="nav-link">Classificação</a>
+        <a href="./telemetry.html" class="nav-link">Telemetria</a>
+      </div>
+
       <div class="nav-actions">
         <div class="nav-clock" aria-label="Hora em Lisboa">
           <time id="lisbon-clock">--:--:--</time>
           <span id="lisbon-tz" class="nav-clock-tz">WET</span>
         </div>
-        <a href="./standings.html" class="btn btn-secondary btn-sm">← Voltar à Classificação</a>
+
+        <button id="cmd-trigger-btn" type="button" class="cmd-trigger" aria-label="Pesquisa rápida (Ctrl+K)" title="Pesquisa rápida (Ctrl+K)">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5" />
+          </svg>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="menu-toggle"
+          aria-label="Abrir menu de navegação"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="mobile-menu is-hidden">
+      <div class="mobile-menu-list">
+        <a href="./index.html" class="mobile-menu-link">Início</a>
+        <a href="./grid.html" class="mobile-menu-link">Grelha</a>
+        <a href="./calendar.html" class="mobile-menu-link">Calendário</a>
+        <a href="./standings.html" class="mobile-menu-link">Classificação</a>
+        <a href="./telemetry.html" class="mobile-menu-link">Telemetria</a>
       </div>
     </div>
   </nav>
 
   <main id="main-content" tabindex="-1" class="container site-main">
     <section class="section-block" aria-labelledby="team-page-name">
+      <nav class="breadcrumb" aria-label="Navegação estrutural">
+        <a href="./index.html">Início</a>
+        <span aria-hidden="true">/</span>
+        <a href="./grid.html">Grelha 2026</a>
+        <span aria-hidden="true">/</span>
+        <span class="breadcrumb-current" aria-current="page">Perfil da Equipa</span>
+      </nav>
       <div id="team-profile-header" class="panel profile-header-card" aria-live="polite"></div>
 
       <div id="team-h2h-section" class="h2h-section is-hidden" aria-labelledby="team-h2h-heading">
