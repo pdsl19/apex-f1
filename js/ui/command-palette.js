@@ -1,4 +1,5 @@
 import { CIRCUITS_DB } from '../data/circuits.js';
+import { getDriverStandings, getConstructorStandings } from '../api/jolpica.js';
 import { escapeHtml } from './formatters.js';
 import { initPreferences } from './preferences.js';
 
@@ -25,7 +26,7 @@ function ensurePaletteMarkup() {
           id="cmd-input"
           type="search"
           class="cmd-input"
-          placeholder="Pesquisar página ou circuito (ex: Monza, Spa, Telemetria)..."
+          placeholder="Pesquisar página, piloto, equipa ou circuito (ex: Leclerc, Ferrari, Monza)..."
           autocomplete="off"
         />
         <div id="cmd-list" class="cmd-list" data-lenis-prevent></div>
@@ -54,7 +55,11 @@ export function initCommandPalette({ onOpen, onClose } = {}) {
       url: `./circuit.html?id=${encodeURIComponent(id)}`,
     }));
 
-  const allCommands = [...PAGE_COMMANDS, ...circuitCommands];
+  let dynamicCommands = [];
+  let dynamicLoaded = false;
+  let dynamicLoading = false;
+
+  const getAllCommands = () => [...PAGE_COMMANDS, ...dynamicCommands, ...circuitCommands];
 
   let visibleMatches = [];
   let activeIndex = 0;
@@ -93,9 +98,13 @@ export function initCommandPalette({ onOpen, onClose } = {}) {
 
   const renderList = (query = '') => {
     const q = query.trim().toLowerCase();
+    const allCommands = getAllCommands();
     const matches = q
       ? allCommands.filter(
-          (c) => c.label.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q)
+          (c) =>
+            c.label.toLowerCase().includes(q) ||
+            c.tag.toLowerCase().includes(q) ||
+            (c.keywords && c.keywords.toLowerCase().includes(q))
         )
       : allCommands;
 
@@ -135,12 +144,65 @@ export function initCommandPalette({ onOpen, onClose } = {}) {
     });
   };
 
+  const loadDynamicEntities = async () => {
+    if (dynamicLoaded || dynamicLoading) return;
+    dynamicLoading = true;
+
+    try {
+      const [driversRes, constructorsRes] = await Promise.allSettled([
+        getDriverStandings(),
+        getConstructorStandings(),
+      ]);
+
+      const drivers = driversRes.status === 'fulfilled' ? driversRes.value : [];
+      const constructors = constructorsRes.status === 'fulfilled' ? constructorsRes.value : [];
+
+      const driverCommands = drivers
+        .filter((entry) => entry?.Driver?.driverId)
+        .map((entry) => {
+          const d = entry.Driver;
+          const teamList = entry.Constructors || [];
+          const team = teamList[teamList.length - 1] || teamList[0];
+          const fullName = `${d.givenName || ''} ${d.familyName || ''}`.trim();
+          const code = (d.code || '').toUpperCase();
+          return {
+            label: code ? `${fullName} (${code})` : fullName,
+            tag: 'Piloto',
+            keywords: `${code} ${team?.name || ''}`,
+            url: `./driver.html?id=${encodeURIComponent(d.driverId)}`,
+          };
+        });
+
+      const teamCommands = constructors
+        .filter((entry) => entry?.Constructor?.constructorId)
+        .map((entry) => {
+          const c = entry.Constructor;
+          return {
+            label: c.name || c.constructorId,
+            tag: 'Equipa',
+            keywords: c.constructorId,
+            url: `./team.html?id=${encodeURIComponent(c.constructorId)}`,
+          };
+        });
+
+      dynamicCommands = [...driverCommands, ...teamCommands];
+      dynamicLoaded = true;
+
+      if (isOpen()) {
+        renderList(input.value);
+      }
+    } finally {
+      dynamicLoading = false;
+    }
+  };
+
   const open = () => {
     lastFocused = document.activeElement;
     backdrop.classList.remove('is-hidden');
     onOpen?.();
     renderList('');
     input.focus();
+    loadDynamicEntities();
   };
 
   triggerBtn?.addEventListener('click', open);
@@ -205,4 +267,3 @@ export function initCommandPalette({ onOpen, onClose } = {}) {
     }
   });
 }
-
