@@ -2725,3 +2725,11 @@
     font-size: 0.85rem;
     vertical-align: middle;
   }
+
+  /* Botão de pesquisa rápida apenas com ícone de lupa */
+.cmd-trigger {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
