@@ -1,4 +1,5 @@
 import { fetchJson, DYNAMIC_STALE_MS } from './client.js';
+import { DEFAULT_SEASON } from '../config.js';
 
 const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1';
 
@@ -29,7 +30,7 @@ async function fetchJolpica(endpoint, mapFn, options = {}) {
 }
 
 export function getDriverStandings(options = {}) {
-  const { season = 'current', ...rest } = options;
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
     `/${encodeURIComponent(season)}/driverStandings.json`,
     (json) => json.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [],
@@ -38,7 +39,7 @@ export function getDriverStandings(options = {}) {
 }
 
 export function getConstructorStandings(options = {}) {
-  const { season = 'current', ...rest } = options;
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
     `/${encodeURIComponent(season)}/constructorStandings.json`,
     (json) => json.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [],
@@ -47,18 +48,20 @@ export function getConstructorStandings(options = {}) {
 }
 
 export function getLastRaceResults(options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    '/current/last/results.json',
+    `/${encodeURIComponent(season)}/last/results.json`,
     (json) => json.MRData?.RaceTable?.Races?.[0] || null,
-    options
+    rest
   );
 }
 
 export function getSeasonSchedule(options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    '/current.json',
+    `/${encodeURIComponent(season)}.json`,
     (json) => json.MRData?.RaceTable?.Races || [],
-    options
+    rest
   );
 }
 
@@ -71,18 +74,20 @@ export function getNextRace(options = {}) {
 }
 
 export function getDriverSeasonResults(driverId, options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    `/current/drivers/${encodeURIComponent(driverId)}/results.json?limit=100`,
+    `/${encodeURIComponent(season)}/drivers/${encodeURIComponent(driverId)}/results.json?limit=100`,
     (json) => json.MRData?.RaceTable?.Races || [],
-    options
+    rest
   );
 }
 
 export function getConstructorSeasonResults(constructorId, options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    `/current/constructors/${encodeURIComponent(constructorId)}/results.json?limit=100`,
+    `/${encodeURIComponent(season)}/constructors/${encodeURIComponent(constructorId)}/results.json?limit=100`,
     (json) => json.MRData?.RaceTable?.Races || [],
-    options
+    rest
   );
 }
 
@@ -136,15 +141,14 @@ async function fetchAllPaginatedRaces(path, { onProgress, forceRefresh = false }
 }
 
 export function getSeasonAllResults(options = {}) {
-  const { season = 'current', ...rest } = options;
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchAllPaginatedRaces(`/${encodeURIComponent(season)}/results.json`, rest);
 }
 
 export function getSeasonAllSprintResults(options = {}) {
-  const { season = 'current', ...rest } = options;
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchAllPaginatedRaces(`/${encodeURIComponent(season)}/sprint.json`, rest);
 }
-
 
 export function getCircuitWinners(circuitId, options = {}) {
   return fetchJolpica(
@@ -158,33 +162,37 @@ export function getCircuitWinners(circuitId, options = {}) {
 }
 
 export function getRaceResultsByRound(round, options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    `/2026/${encodeURIComponent(round)}/results.json`,
+    `/${encodeURIComponent(season)}/${encodeURIComponent(round)}/results.json`,
     (json) => json.MRData?.RaceTable?.Races?.[0] || null,
-    options
+    rest
   );
 }
 
 export function getQualifyingByRound(round, options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    `/2026/${encodeURIComponent(round)}/qualifying.json`,
+    `/${encodeURIComponent(season)}/${encodeURIComponent(round)}/qualifying.json`,
     (json) => json.MRData?.RaceTable?.Races?.[0] || null,
-    options
+    rest
   );
 }
 
 export function getSprintByRound(round, options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    `/2026/${encodeURIComponent(round)}/sprint.json`,
+    `/${encodeURIComponent(season)}/${encodeURIComponent(round)}/sprint.json`,
     (json) => json.MRData?.RaceTable?.Races?.[0] || null,
-    options
+    rest
   );
 }
 
 export function getConstructorSeasonQualifying(constructorId, options = {}) {
+  const { season = DEFAULT_SEASON, ...rest } = options;
   return fetchJolpica(
-    `/2026/constructors/${encodeURIComponent(constructorId)}/qualifying.json?limit=100`,
+    `/${encodeURIComponent(season)}/constructors/${encodeURIComponent(constructorId)}/qualifying.json?limit=100`,
     (json) => json.MRData?.RaceTable?.Races || [],
-    options
+    rest
   );
 }

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'apex-f1-v16';
+const CACHE_VERSION = 'apex-f1-v17';
 
 const PRECACHE_ASSETS = [
   './',
@@ -56,7 +56,7 @@ const PRECACHE_ASSETS = [
   './js/vendor/gsap.min.js',
   './js/vendor/ScrollTrigger.min.js',
   './js/vendor/lenis.min.js',
-];
+'./js/config.js',];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

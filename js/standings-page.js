@@ -13,9 +13,10 @@ import { initChampionshipSimulator } from './ui/championship-simulator.js';
 import { initNavbarUX } from './motion/animations.js';
 import { initCommandPalette } from './ui/command-palette.js';
 import { initAccessibleTabs } from './ui/a11y.js';
+import { DEFAULT_SEASON } from './config.js';
 
 const state = {
-  season: 'current',
+  season: DEFAULT_SEASON,
   driverStandings: [],
   constructorStandings: [],
   activeTab: 'drivers',
@@ -240,13 +241,13 @@ function bindEvents() {
   document.getElementById('tab-simulator')?.addEventListener('click', () => switchTab('simulator'));
 
   document.getElementById('season-select')?.addEventListener('change', (e) => {
-    state.season = e.target.value || 'current';
+    state.season = e.target.value || DEFAULT_SEASON;
     state.evolutionLoaded = false;
     state.allRacesResults = [];
     state.allSprintResults = [];
 
     const simTabBtn = document.getElementById('tab-simulator');
-    const isCurrent = state.season === 'current';
+    const isCurrent = state.season === DEFAULT_SEASON;
     simTabBtn?.classList.toggle('is-hidden', !isCurrent);
 
     if (!isCurrent && state.activeTab === 'simulator') {
