@@ -151,3 +151,35 @@ export function getCircuitWinners(circuitId, options = {}) {
     options
   );
 }
+
+export function getRaceResultsByRound(round, options = {}) {
+  return fetchJolpica(
+    `/2026/${encodeURIComponent(round)}/results.json`,
+    (json) => json.MRData?.RaceTable?.Races?.[0] || null,
+    options
+  );
+}
+
+export function getQualifyingByRound(round, options = {}) {
+  return fetchJolpica(
+    `/2026/${encodeURIComponent(round)}/qualifying.json`,
+    (json) => json.MRData?.RaceTable?.Races?.[0] || null,
+    options
+  );
+}
+
+export function getSprintByRound(round, options = {}) {
+  return fetchJolpica(
+    `/2026/${encodeURIComponent(round)}/sprint.json`,
+    (json) => json.MRData?.RaceTable?.Races?.[0] || null,
+    options
+  );
+}
+
+export function getConstructorSeasonQualifying(constructorId, options = {}) {
+  return fetchJolpica(
+    `/2026/constructors/${encodeURIComponent(constructorId)}/qualifying.json?limit=100`,
+    (json) => json.MRData?.RaceTable?.Races || [],
+    options
+  );
+}

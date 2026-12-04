@@ -144,6 +144,10 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
         ? `<button type="button" data-download-ics="${escapeHtml(item.round)}" class="btn btn-secondary btn-sm">Calendário .ics</button>`
         : '';
 
+      const resultsAction = item.isPast
+        ? `<a href="./race.html?round=${encodeURIComponent(item.round)}" class="btn btn-secondary btn-sm">Resultados</a>`
+        : '';
+
       const telemetryAction = item.isPast
         ? `<button type="button" data-open-telemetry="${escapeHtml(item.country)}" data-race-date="${rawDate}" class="btn btn-primary btn-sm">Telemetria</button>`
         : '';
@@ -172,6 +176,7 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
             <span class="race-date">${dateStr}</span>
             <div class="calendar-card-actions">
               ${circuitLink}
+              ${resultsAction}
               ${icsAction}
               ${telemetryAction}
             </div>
