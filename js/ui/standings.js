@@ -6,6 +6,7 @@ import {
   bindImageFallbacks,
 } from './assets.js';
 import { renderFlagSvg } from './flags.js';
+import { isFavoriteDriver, isFavoriteTeam } from './favorites.js';
 
 let showAllDrivers = false;
 let showAllConstructors = false;
@@ -97,14 +98,18 @@ export function renderDriverStandings(standings = []) {
         ? `<a href="./team.html?id=${encodeURIComponent(teamId)}" class="table-entity-link">${teamName}</a>`
         : teamName;
 
+      const isFav = isFavoriteDriver(driverId, rawCode);
+      const favStar = isFav ? `<span class="fav-star-inline" title="Piloto favorito" aria-label="Piloto favorito">★</span>` : '';
+
       return `
-        <tr style="--team-color: ${color};">
+        <tr class="${isFav ? 'is-fav-row' : ''}" style="--team-color: ${color};">
           <td class="font-mono"><span class="${getPosClass(entry.position)}">${formatPosition(entry.position)}</span></td>
           <td>
             <div class="entity-cell">
               <span class="table-avatar" aria-hidden="true">${avatarHtml}</span>
               <span>
                 ${driverLink}
+                ${favStar}
                 ${code ? `<span class="table-driver-code">${code}</span>` : ''}
               </span>
             </div>
@@ -181,13 +186,17 @@ export function renderConstructorStandings(standings = []) {
         ? `<img src="${logoSrc}" alt="${name}" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
         : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
 
+      const isFav = isFavoriteTeam(id);
+      const favStar = isFav ? `<span class="fav-star-inline" title="Equipa favorita" aria-label="Equipa favorita">★</span>` : '';
+
       return `
-        <tr style="--team-color: ${color};">
+        <tr class="${isFav ? 'is-fav-row' : ''}" style="--team-color: ${color};">
           <td class="font-mono"><span class="${getPosClass(entry.position)}">${formatPosition(entry.position)}</span></td>
           <td>
             <div class="entity-cell">
               <span class="table-logo-badge" aria-hidden="true">${logoHtml}</span>
               <a href="./team.html?id=${encodeURIComponent(id)}" class="table-entity-link"><strong>${name}</strong></a>
+              ${favStar}
             </div>
           </td>
           <td class="col-hide-sm" style="color: var(--text-secondary);">

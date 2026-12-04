@@ -22,6 +22,7 @@ import {
 import { initNavbarUX } from './motion/animations.js';
 import { initCommandPalette } from './ui/command-palette.js';
 import { initAccessibleTabs } from './ui/a11y.js';
+import { getFavorites } from './ui/favorites.js';
 
 const state = {
   sessionType: 'race',
@@ -301,21 +302,29 @@ async function loadSession(sessionKey, urlOverride = null, customNotice = null) 
 
     const urlD1 = urlOverride ? findByAcronym(urlOverride.d1) : null;
     const urlD2 = urlOverride ? findByAcronym(urlOverride.d2) : null;
+    const fav = getFavorites();
+    const favD1 = fav.driverCode ? findByAcronym(fav.driverCode) : null;
 
     const hasPref1 = list.some((d) => String(d.driver_number) === String(state.preferredDrivers[0]));
     const hasPref2 = list.some((d) => String(d.driver_number) === String(state.preferredDrivers[1]));
 
-    d1Select.value = urlD1
+    const picked1 = urlD1
       ? String(urlD1.driver_number)
       : hasPref1
       ? state.preferredDrivers[0]
+      : favD1
+      ? String(favD1.driver_number)
       : String(list[0].driver_number);
 
-    d2Select.value = urlD2
+    const fallbackD2 = list.find((d) => String(d.driver_number) !== picked1) || list[1];
+    const picked2 = urlD2
       ? String(urlD2.driver_number)
-      : hasPref2
+      : hasPref2 && state.preferredDrivers[1] !== picked1
       ? state.preferredDrivers[1]
-      : String(list[1].driver_number);
+      : String(fallbackD2.driver_number);
+
+    d1Select.value = picked1;
+    d2Select.value = picked2;
 
     await runComparison(customNotice);
   } catch {

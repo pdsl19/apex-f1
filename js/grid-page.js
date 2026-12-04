@@ -18,6 +18,13 @@ import {
   import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
   import { initNavbarUX } from './motion/animations.js';
   import { initCommandPalette } from './ui/command-palette.js';
+
+import {
+  isFavoriteDriver,
+  isFavoriteTeam,
+  toggleFavoriteDriver,
+  toggleFavoriteTeam,
+} from './ui/favorites.js';
   
   const state = {
     constructors: [],
@@ -168,43 +175,68 @@ import {
                   ? `<img src="${photoSrc}" alt="${given} ${family}" class="grid-driver-photo" loading="lazy" data-fallback-text="${escapeHtml(fallbackText)}" data-fallback-class="asset-fallback asset-fallback--lg" />`
                   : `<span class="asset-fallback asset-fallback--lg">${escapeHtml(fallbackText)}</span>`;
   
-                return `
-                  <a href="./driver.html?id=${encodeURIComponent(driverId)}" class="grid-driver-tile">
-                    <div class="grid-driver-photo-wrap">
-                      ${num ? `<span class="grid-driver-num" aria-hidden="true">${num}</span>` : ''}
-                      ${photoHtml}
+                  const isFavD = isFavoriteDriver(driverId, code);
+
+                  return `
+                    <div class="grid-driver-tile ${isFavD ? 'is-fav-card' : ''}">
+                      <button
+                        type="button"
+                        class="fav-btn fav-btn--tile ${isFavD ? 'is-active' : ''}"
+                        data-fav-driver-id="${escapeHtml(driverId)}"
+                        data-fav-driver-code="${escapeHtml(code)}"
+                        aria-pressed="${isFavD}"
+                        aria-label="${isFavD ? 'Remover piloto favorito' : 'Marcar como piloto favorito'}"
+                        title="${isFavD ? 'Piloto favorito' : 'Marcar como favorito'}"
+                      >★</button>
+                      <a href="./driver.html?id=${encodeURIComponent(driverId)}" class="grid-driver-link">
+                        <div class="grid-driver-photo-wrap">
+                          ${num ? `<span class="grid-driver-num" aria-hidden="true">${num}</span>` : ''}
+                          ${photoHtml}
+                        </div>
+                        <div class="grid-driver-info">
+                          <span class="grid-driver-given">${given}</span>
+                          <strong class="grid-driver-family">${family}</strong>
+                          <span class="grid-driver-meta">P${dPos} · ${dPts} pts</span>
+                        </div>
+                      </a>
                     </div>
-                    <div class="grid-driver-info">
-                      <span class="grid-driver-given">${given}</span>
-                      <strong class="grid-driver-family">${family}</strong>
-                      <span class="grid-driver-meta">P${dPos} · ${dPts} pts</span>
-                    </div>
+                  `;
+                })
+                .join('')
+            : `<div class="grid-driver-empty">Pilotos ainda não atribuídos na classificação.</div>`;
+    
+          const isFavT = isFavoriteTeam(teamId);
+    
+          return `
+            <article class="panel grid-team-card ${isFavT ? 'is-fav-card' : ''}" style="--team-color: ${color};">
+              <div class="grid-team-head">
+                <a href="./team.html?id=${encodeURIComponent(teamId)}" class="grid-team-brand">
+                  <span class="grid-team-pos">${pos}</span>
+                  <div>
+                    <h2 class="grid-team-name">${teamName}</h2>
+                    <span class="grid-team-meta">${pts} pts · ${escapeHtml(winsLabel)}</span>
+                  </div>
+                </a>
+                <div class="grid-team-head-right">
+                  <button
+                    type="button"
+                    class="fav-btn ${isFavT ? 'is-active' : ''}"
+                    data-fav-team-id="${escapeHtml(teamId)}"
+                    aria-pressed="${isFavT}"
+                    aria-label="${isFavT ? 'Remover equipa favorita' : 'Marcar como equipa favorita'}"
+                    title="${isFavT ? 'Equipa favorita' : 'Marcar como favorita'}"
+                  >★</button>
+                  <a href="./team.html?id=${encodeURIComponent(teamId)}" class="grid-team-logo-box" aria-label="Ver equipa ${teamName}">
+                    ${logoHtml}
                   </a>
-                `;
-              })
-              .join('')
-          : `<div class="grid-driver-empty">Pilotos ainda não atribuídos na classificação.</div>`;
-  
-        return `
-          <article class="panel grid-team-card" style="--team-color: ${color};">
-            <div class="grid-team-head">
-              <a href="./team.html?id=${encodeURIComponent(teamId)}" class="grid-team-brand">
-                <span class="grid-team-pos">${pos}</span>
-                <div>
-                  <h2 class="grid-team-name">${teamName}</h2>
-                  <span class="grid-team-meta">${pts} pts · ${escapeHtml(winsLabel)}</span>
                 </div>
-              </a>
-              <a href="./team.html?id=${encodeURIComponent(teamId)}" class="grid-team-logo-box" aria-label="Ver equipa ${teamName}">
-                ${logoHtml}
-              </a>
-            </div>
-  
-            <div class="grid-drivers-row">
-              ${driversHtml}
-            </div>
-          </article>
-        `;
+              </div>
+    
+              <div class="grid-drivers-row">
+                ${driversHtml}
+              </div>
+            </article>
+          `;
       })
       .join('');
   
@@ -274,6 +306,23 @@ import {
   
     btnStandings?.addEventListener('click', () => setSort('standings'));
     btnAlpha?.addEventListener('click', () => setSort('alpha'));
+  
+    document.getElementById('grid-teams-container')?.addEventListener('click', (e) => {
+      const teamBtn = e.target.closest('button[data-fav-team-id]');
+      if (teamBtn) {
+        e.preventDefault();
+        toggleFavoriteTeam(teamBtn.dataset.favTeamId);
+        renderGrid();
+        return;
+      }
+  
+      const driverBtn = e.target.closest('button[data-fav-driver-id]');
+      if (driverBtn) {
+        e.preventDefault();
+        toggleFavoriteDriver(driverBtn.dataset.favDriverId, driverBtn.dataset.favDriverCode);
+        renderGrid();
+      }
+    });
   }
   
   startLisbonClock();

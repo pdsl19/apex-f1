@@ -2658,3 +2658,70 @@
   max-width: 660px;
   padding: var(--space-6);
 }
+
+/* ==========================================================================
+   LOTE H: PILOTO E EQUIPA FAVORITOS (localStorage)
+   ========================================================================== */
+
+   .grid-team-head-right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+  
+  .grid-driver-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  
+  .fav-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-inset);
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+  
+  .fav-btn:hover {
+    color: #FFD12E;
+    border-color: rgba(255, 209, 46, 0.5);
+    transform: scale(1.06);
+  }
+  
+  .fav-btn.is-active {
+    color: #FFD12E;
+    border-color: #FFD12E;
+    background-color: rgba(255, 209, 46, 0.14);
+  }
+  
+  .fav-btn--tile {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+  }
+  
+  .is-fav-card {
+    box-shadow: 0 0 0 1px rgba(255, 209, 46, 0.45);
+  }
+  
+  .is-fav-row {
+    background-color: color-mix(in srgb, var(--team-color, #FFD12E) 10%, transparent);
+  }
+  
+  .fav-star-inline {
+    margin-left: 6px;
+    color: #FFD12E;
+    font-size: 0.85rem;
+    vertical-align: middle;
+  }
