@@ -18,6 +18,7 @@ import {
   import { renderSkeleton, renderEmptyState, renderErrorState } from './ui/states.js';
   import { initNavbarUX } from './motion/animations.js';
   import { initCommandPalette } from './ui/command-palette.js';
+import { showToast } from './ui/preferences.js';
 
 import {
   isFavoriteDriver,
@@ -311,16 +312,18 @@ import {
       const teamBtn = e.target.closest('button[data-fav-team-id]');
       if (teamBtn) {
         e.preventDefault();
-        toggleFavoriteTeam(teamBtn.dataset.favTeamId);
+        const fav = toggleFavoriteTeam(teamBtn.dataset.favTeamId);
         renderGrid();
+        showToast(fav.teamId ? 'Equipa favorita guardada' : 'Equipa favorita removida');
         return;
       }
   
       const driverBtn = e.target.closest('button[data-fav-driver-id]');
       if (driverBtn) {
         e.preventDefault();
-        toggleFavoriteDriver(driverBtn.dataset.favDriverId, driverBtn.dataset.favDriverCode);
+        const fav = toggleFavoriteDriver(driverBtn.dataset.favDriverId, driverBtn.dataset.favDriverCode);
         renderGrid();
+        showToast(fav.driverId ? 'Piloto favorito guardado' : 'Piloto favorito removido');
       }
     });
   }

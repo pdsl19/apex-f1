@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'apex-f1-v9';
+const CACHE_VERSION = 'apex-f1-v10';
 
 const PRECACHE_ASSETS = [
   './',
@@ -39,6 +39,7 @@ const PRECACHE_ASSETS = [
   './js/race-page.js',
   './js/ui/flags.js',
   './js/ui/favorites.js',
+  './js/ui/preferences.js',
   './js/ui/calendar.js',
   './js/ui/championship-chart.js',
   './js/ui/command-palette.js',

@@ -1,5 +1,6 @@
 import { CIRCUITS_DB } from '../data/circuits.js';
 import { escapeHtml } from './formatters.js';
+import { initPreferences } from './preferences.js';
 
 const PAGE_COMMANDS = [
   { label: 'Início : Último GP e Resumo', tag: 'Página', url: './index.html' },
@@ -36,6 +37,7 @@ function ensurePaletteMarkup() {
 }
 
 export function initCommandPalette({ onOpen, onClose } = {}) {
+  initPreferences();
   const backdrop = ensurePaletteMarkup();
   const dialog = backdrop.querySelector('.cmd-dialog');
   const input = document.getElementById('cmd-input');
@@ -203,3 +205,4 @@ export function initCommandPalette({ onOpen, onClose } = {}) {
     }
   });
 }
+
