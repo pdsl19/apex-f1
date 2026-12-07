@@ -177,6 +177,7 @@
     .podium-grid {
       grid-template-columns: 1.35fr 1fr;
       grid-template-rows: 1fr 1fr;
+      min-height: 390px;
     }
   
     .podium-card--first {
