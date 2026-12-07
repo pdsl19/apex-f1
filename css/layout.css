@@ -179,7 +179,7 @@
   }
   
   .cmd-trigger {
-    display: none;
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
@@ -391,4 +391,10 @@ body {
 .site-main {
   flex: 1 0 auto;
   width: 100%;
+}
+
+@media (max-width: 520px) {
+  .season-pill {
+    display: none;
+  }
 }
