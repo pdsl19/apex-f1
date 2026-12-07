@@ -9,6 +9,8 @@
 
 let lenisInstance = null;
 
+import { initOfflineBanner } from '../ui/offline-banner.js';
+
 function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
@@ -215,6 +217,8 @@ export function initScrollReveal() {
 }
 
 export function initNavbarUX() {
+  initOfflineBanner();
+
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
 

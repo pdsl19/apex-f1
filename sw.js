@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'apex-f1-v24';
+const CACHE_VERSION = 'apex-f1-v25';
 
 const PRECACHE_ASSETS = [
   './',
@@ -30,6 +30,7 @@ const PRECACHE_ASSETS = [
   './js/api/client.js',
   './js/api/jolpica.js',
   './js/api/openf1.js',
+  './js/ui/offline-banner.js',
   './js/api/tracks.js',
   './js/data/circuits.js',
   './js/data/teams.js',

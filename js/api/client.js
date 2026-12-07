@@ -29,7 +29,7 @@ function readFromStorage(key, maxStale = DEFAULT_MAX_STALE_MS) {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.ts !== 'number') return null;
 
-    if (Date.now() - parsed.ts > maxStale) {
+    if (navigator.onLine && Date.now() - parsed.ts > maxStale) {
       localStorage.removeItem(key);
       return null;
     }
@@ -90,6 +90,23 @@ export function getOldestCacheTimestamp(urls = []) {
     }
   }
   return Number.isFinite(oldest) ? oldest : null;
+}
+
+export function getLatestCacheTimestamp() {
+  let latest = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(CACHE_PREFIX)) continue;
+      const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+      if (typeof parsed.ts === 'number' && parsed.ts > latest) {
+        latest = parsed.ts;
+      }
+    }
+  } catch {
+    // Ignora falhas de storage
+  }
+  return latest || null;
 }
 
 export function clearApiCache(prefix = CACHE_PREFIX) {
