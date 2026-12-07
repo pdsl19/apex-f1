@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'apex-f1-v23';
+const CACHE_VERSION = 'apex-f1-v24';
 
 const PRECACHE_ASSETS = [
   './',
@@ -59,6 +59,7 @@ const PRECACHE_ASSETS = [
   './manifest.webmanifest',
 './assets/icon-192.png',
 './assets/icon-512.png',
+'./404.html',
 './js/config.js',];
 
 self.addEventListener('install', (event) => {

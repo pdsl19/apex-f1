@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 — Fora de Pista : APEX F1</title>
+  <meta name="theme-color" content="#E10600" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315151E'/%3E%3Cpolygon points='16,5 22,5 16,27 10,27' fill='%23E10600'/%3E%3C/svg%3E"
+  />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background-color: #15151E;
+      color: #F4F4F6;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      padding: 36px 28px;
+      background-color: #1C1C27;
+      border: 1px solid #2E2E3A;
+      border-top: 3px solid #E10600;
+      border-radius: 8px;
+    }
+    .kicker {
+      font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #E10600;
+      margin-bottom: 10px;
+    }
+    .code {
+      font-size: clamp(3.5rem, 12vw, 5rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    p {
+      color: #A0A0B0;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-primary {
+      background-color: #E10600;
+      color: #FFFFFF;
+      border: 1px solid #E10600;
+    }
+    .btn-primary:hover {
+      background-color: #C20500;
+      border-color: #C20500;
+    }
+    .btn-secondary {
+      background-color: #15151E;
+      color: #D0D0DC;
+      border: 1px solid #383846;
+    }
+    .btn-secondary:hover {
+      border-color: #6B6B7B;
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="kicker">BANDEIRA VERMELHA // ERRO 404</div>
+    <div class="code">404</div>
+    <h1>Saíste dos limites da pista</h1>
+    <p>
+      A página ou rota que procuraste não existe no APEX F1. Volta à grelha principal ou salta diretamente para uma das secções abaixo.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="./index.html">Voltar ao Início</a>
+      <a class="btn btn-secondary" href="./standings.html">Classificações</a>
+      <a class="btn btn-secondary" href="./calendar.html">Calendário</a>
+      <a class="btn btn-secondary" href="./telemetry.html">Telemetria</a>
+    </div>
+  </main>
+</body>
+</html>
