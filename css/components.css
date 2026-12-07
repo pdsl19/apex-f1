@@ -3176,9 +3176,13 @@ html.pref-light-mode .grid-driver-tile {
     align-items: start;
   }
   
+  .sim-layout > * {
+    min-width: 0;
+  }
+
   @media (max-width: 960px) {
     .sim-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   
@@ -3206,7 +3210,7 @@ html.pref-light-mode .grid-driver-tile {
   
   .sim-pick-row {
     display: grid;
-    grid-template-columns: 32px 1fr 34px;
+    grid-template-columns: 28px minmax(0, 1fr) 34px;
     align-items: center;
     gap: 8px;
   }
@@ -3514,4 +3518,11 @@ html.pref-light-mode .grid-driver-tile {
     .finale-stats {
       grid-template-columns: 1fr;
     }
+  }
+
+  .sim-pick-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 8px;
   }
