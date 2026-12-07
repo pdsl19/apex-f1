@@ -171,6 +171,7 @@
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--space-4);
+    min-height: 640px;
   }
   
   @media (min-width: 900px) {
