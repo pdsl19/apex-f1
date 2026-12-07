@@ -295,7 +295,11 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.16em;
-    color: var(--f1-red);
+    color: #ff453a;
+  }
+
+  html.pref-light-mode .section-kicker {
+    color: #c20500;
   }
   
   .section-title {

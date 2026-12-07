@@ -130,7 +130,7 @@ import {
         const fallback = (entry.Constructor?.name || '').slice(0, 3).toUpperCase();
   
         const logoHtml = logoSrc
-          ? `<img src="${logoSrc}" alt="${name}" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
+          ? `<img src="${logoSrc}" alt="${name}" width="22" height="22" loading="lazy" data-fallback-text="${escapeHtml(fallback)}" />`
           : `<span class="asset-fallback">${escapeHtml(fallback)}</span>`;
   
         return `
