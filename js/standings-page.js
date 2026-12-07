@@ -59,8 +59,10 @@ function drawEvolutionChart() {
   renderChampionshipEvolution({
     canvas,
     races: state.allRacesResults,
-    sprints: state.allSprintResults,
+    sprintRaces: state.allSprintResults,
     mode: state.evolutionMode,
+    driverStandings: state.driverStandings,
+    constructorStandings: state.constructorStandings,
   });
 }
 

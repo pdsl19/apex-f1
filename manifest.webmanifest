@@ -1,4 +1,5 @@
 {
+    "id": "./index.html",
     "name": "APEX F1 — Portal de Telemetria e Campeonato 2026",
     "short_name": "APEX F1",
     "description": "Resultados oficiais, calendário, classificações, simulador e telemetria da época 2026 de Fórmula 1.",
@@ -19,7 +20,7 @@
         "src": "./assets/icon-512.png",
         "sizes": "512x512",
         "type": "image/png",
-        "purpose": "any maskable"
+        "purpose": "any"
       }
     ]
   }
