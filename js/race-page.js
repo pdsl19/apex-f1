@@ -110,8 +110,9 @@ import {
         const teamName = escapeHtml(res.Constructor?.name || '');
         const firstClass = idx === 0 ? 'podium-card--first' : '';
   
+        const imgPriority = idx === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
         const photoHtml = code
-          ? `<img src="${getDriverPhotoPath(code)}" alt="${fullName}" class="podium-photo" loading="lazy" data-hide-on-error="1" />`
+          ? `<img src="${getDriverPhotoPath(code)}" alt="${fullName}" class="podium-photo" ${imgPriority} data-hide-on-error="1" />`
           : '';
   
         const nameHtml = driverId

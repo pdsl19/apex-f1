@@ -130,12 +130,13 @@ export function renderLastRace(race) {
       const teamName = escapeHtml(res.Constructor?.name || '');
       const firstClass = idx === 0 ? 'podium-card--first' : '';
 
+      const imgPriority = idx === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
       const photoHtml = code
         ? `<img
             src="./assets/drivers/${encodeURIComponent(code)}.png"
             alt="${fullName}"
             class="podium-photo"
-            loading="lazy"
+            ${imgPriority}
             data-hide-on-error="1"
           />`
         : '';
