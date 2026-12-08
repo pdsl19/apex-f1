@@ -5,12 +5,20 @@ import { renderEmptyState } from './states.js';
 import { downloadRaceIcs } from './ics.js';
 
 let activeFilter = 'all';
+let latestRaces = [];
+let latestOnSelectRace = null;
+let latestSeason = '2026';
 
-export function renderRaceCalendar(races = [], onSelectRace = null) {
+export function renderRaceCalendar(races = [], onSelectRace = null, season = '2026') {
   const container = document.getElementById('race-calendar-container');
   if (!container) return;
 
-  const cancelledIds = new Set(CANCELLED_ROUNDS_2026.map((c) => c.circuitId));
+  latestRaces = races;
+  latestOnSelectRace = onSelectRace;
+  latestSeason = String(season);
+
+  const is2026 = latestSeason === '2026';
+  const cancelledIds = is2026 ? new Set(CANCELLED_ROUNDS_2026.map((c) => c.circuitId)) : new Set();
 
   const entries = races
     .filter((race) => !cancelledIds.has((race.Circuit?.circuitId || '').toLowerCase()))
@@ -30,42 +38,55 @@ export function renderRaceCalendar(races = [], onSelectRace = null) {
         country: race.Circuit?.Location?.country || '',
         locality: `${race.Circuit?.Location?.locality || ''}, ${race.Circuit?.Location?.country || ''}`,
         date: race.date,
-        isSprint: isSprintRace(race),
+        isSprint: is2026 ? isSprintRace(race) : Boolean(race?.Sprint && Object.keys(race.Sprint).length > 0),
         isPast,
       };
     });
 
-  const cancelledEntries = CANCELLED_ROUNDS_2026.map((item) => ({
-    type: 'cancelled',
-    sortDate: new Date(`${item.date}T14:00:00Z`).getTime(),
-    round: item.round,
-    circuitId: item.circuitId,
-    raceName: item.raceName,
-    circuitName: item.circuitName,
-    country: item.locality || '',
-    locality: item.locality,
-    date: item.date,
-    reason: item.reason,
-    isSprint: false,
-    isPast: true,
-  }));
+  const cancelledEntries = is2026
+    ? CANCELLED_ROUNDS_2026.map((item) => ({
+        type: 'cancelled',
+        sortDate: new Date(`${item.date}T14:00:00Z`).getTime(),
+        round: item.round,
+        circuitId: item.circuitId,
+        raceName: item.raceName,
+        circuitName: item.circuitName,
+        country: item.locality || '',
+        locality: item.locality,
+        date: item.date,
+        reason: item.reason,
+        isSprint: false,
+        isPast: true,
+      }))
+    : [];
 
   const merged = [...entries, ...cancelledEntries].sort((a, b) => a.sortDate - b.sortDate);
   const nextRaceEntry = merged.find((item) => item.type === 'race' && !item.isPast);
   const nextRoundKey = nextRaceEntry ? String(nextRaceEntry.round) : null;
 
   const filterBar = document.getElementById('calendar-filters');
-  if (filterBar && !filterBar.dataset.bound) {
-    filterBar.dataset.bound = '1';
-    filterBar.querySelectorAll('button[data-cal-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeFilter = btn.dataset.calFilter;
-        filterBar.querySelectorAll('button[data-cal-filter]').forEach((b) => {
-          b.classList.toggle('is-active', b.dataset.calFilter === activeFilter);
-        });
-        renderRaceCalendar(races, onSelectRace);
+  if (filterBar) {
+    const cancelledBtn = filterBar.querySelector('button[data-cal-filter="cancelled"]');
+    if (cancelledBtn) cancelledBtn.classList.toggle('is-hidden', !is2026);
+    if (!is2026 && activeFilter === 'cancelled') {
+      activeFilter = 'all';
+      filterBar.querySelectorAll('button[data-cal-filter]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.calFilter === 'all');
       });
-    });
+    }
+
+    if (!filterBar.dataset.bound) {
+      filterBar.dataset.bound = '1';
+      filterBar.querySelectorAll('button[data-cal-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.calFilter;
+          filterBar.querySelectorAll('button[data-cal-filter]').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.calFilter === activeFilter);
+          });
+          renderRaceCalendar(latestRaces, latestOnSelectRace, latestSeason);
+        });
+      });
+    }
   }
 
   const filtered = merged.filter((item) => {

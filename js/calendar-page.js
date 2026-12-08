@@ -6,6 +6,7 @@ import { initNavbarUX } from './motion/animations.js';
 import { initCommandPalette } from './ui/command-palette.js';
 
 let currentSchedule = [];
+let activeSeason = '2027';
 
 function hasDataChanged(prev, next) {
   try {
@@ -37,25 +38,52 @@ function handleOpenTelemetry({ country, date }) {
   window.location.href = `./telemetry.html?${params.toString()}`;
 }
 
+function bindSeasonToggle() {
+  const toggleEl = document.getElementById('calendar-season-toggle');
+  if (!toggleEl || toggleEl.dataset.bound) return;
+  toggleEl.dataset.bound = '1';
+
+  toggleEl.querySelectorAll('button[data-season]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextSeason = btn.dataset.season;
+      if (!nextSeason || nextSeason === activeSeason) return;
+
+      activeSeason = nextSeason;
+      toggleEl.querySelectorAll('button[data-season]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.season === activeSeason);
+      });
+
+      const kicker = document.getElementById('calendar-kicker');
+      if (kicker) kicker.textContent = `Race Schedule ${activeSeason}`;
+
+      loadCalendar();
+    });
+  });
+}
+
 async function loadCalendar(forceRefresh = false) {
+  const seasonToLoad = activeSeason;
   const calendarEl = document.getElementById('race-calendar-container');
   renderSkeleton(calendarEl, 8, 60);
 
   try {
     const races = await getSeasonSchedule({
+      season: seasonToLoad,
       forceRefresh,
       onRevalidate: (fresh) => {
-        if (hasDataChanged(currentSchedule, fresh)) {
+        if (seasonToLoad === activeSeason && hasDataChanged(currentSchedule, fresh)) {
           currentSchedule = fresh;
-          renderRaceCalendar(fresh, handleOpenTelemetry);
+          renderRaceCalendar(fresh, handleOpenTelemetry, seasonToLoad);
         }
       },
     });
 
+    if (seasonToLoad !== activeSeason) return;
     currentSchedule = races;
-    renderRaceCalendar(races, handleOpenTelemetry);
+    renderRaceCalendar(races, handleOpenTelemetry, seasonToLoad);
   } catch {
-    renderErrorState(calendarEl, 'Não foi possível carregar o calendário de 2026.', () =>
+    if (seasonToLoad !== activeSeason) return;
+    renderErrorState(calendarEl, `Não foi possível carregar o calendário de ${seasonToLoad}.`, () =>
       loadCalendar(true)
     );
   }
@@ -64,4 +92,5 @@ async function loadCalendar(forceRefresh = false) {
 startLisbonClock();
 initNavbarUX();
 initCommandPalette();
+bindSeasonToggle();
 loadCalendar();

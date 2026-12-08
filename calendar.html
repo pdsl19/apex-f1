@@ -103,15 +103,22 @@
     <section id="calendar" class="section-block" aria-labelledby="calendar-heading">
       <div class="section-header">
         <div>
-          <span class="section-kicker">Race Schedule 2026</span>
+          <span id="calendar-kicker" class="section-kicker">Race Schedule 2027</span>
           <h1 id="calendar-heading" class="hero-title">Calendário de Corridas</h1>
         </div>
 
-        <div id="calendar-filters" class="filter-bar" role="group" aria-label="Filtrar corridas">
-          <button type="button" class="filter-btn is-active" data-cal-filter="all" data-filter="all">Todas</button>
-          <button type="button" class="filter-btn" data-cal-filter="sprint" data-filter="sprint">Sprint</button>
-          <button type="button" class="filter-btn" data-cal-filter="upcoming" data-filter="upcoming">Próximas</button>
-          <button type="button" class="filter-btn" data-cal-filter="cancelled" data-filter="cancelled">Canceladas</button>
+        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+          <div id="calendar-season-toggle" class="filter-bar" role="group" aria-label="Selecionar época">
+            <button type="button" class="filter-btn is-active" data-season="2027">2027</button>
+            <button type="button" class="filter-btn" data-season="2026">2026</button>
+          </div>
+
+          <div id="calendar-filters" class="filter-bar" role="group" aria-label="Filtrar corridas">
+            <button type="button" class="filter-btn is-active" data-cal-filter="all" data-filter="all">Todas</button>
+            <button type="button" class="filter-btn" data-cal-filter="sprint" data-filter="sprint">Sprint</button>
+            <button type="button" class="filter-btn" data-cal-filter="upcoming" data-filter="upcoming">Próximas</button>
+            <button type="button" class="filter-btn" data-cal-filter="cancelled" data-filter="cancelled">Canceladas</button>
+          </div>
         </div>
       </div>
 
