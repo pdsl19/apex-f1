@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'apex-f1-v40';
+const CACHE_VERSION = 'apex-f1-v41';
 
 const PRECACHE_ASSETS = [
   './',

@@ -56,6 +56,7 @@ function bindSeasonToggle() {
 
       const kicker = document.getElementById('calendar-kicker');
       if (kicker) kicker.textContent = `Race Schedule ${activeSeason}`;
+      document.title = `Calendário ${activeSeason} : APEX F1`;
 
       loadCalendar();
     });
