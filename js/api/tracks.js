@@ -4,16 +4,39 @@ import { getCircuitInfo } from '../data/circuits.js';
 const GEOJSON_BASE = 'https://raw.githubusercontent.com/bacinger/f1-circuits/master/circuits';
 const TRACK_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
-function geoJsonToSvgPath(geojson, width = 400, height = 260, padding = 24) {
+const TRACK_OVERRIDES = {
+  marina_bay: { reverse: true },
+  monaco: { startOffset: 0.75 }, // Ajusta entre 0.0 e 0.99 até começar na reta da meta
+};
+
+function geoJsonToSvgPath(geojson, width = 400, height = 260, padding = 24, override = {}) {
   const feature = geojson?.features?.[0];
   if (!feature?.geometry?.coordinates) return null;
 
-  const coords =
+  let coords =
     feature.geometry.type === 'MultiLineString'
       ? feature.geometry.coordinates.flat()
-      : feature.geometry.coordinates;
+      : [...feature.geometry.coordinates];
 
   if (!coords.length) return null;
+
+  // Remove o ponto final duplicado para rodar o loop sem criar saltos
+  if (coords.length > 2) {
+    const first = coords[0];
+    const last = coords[coords.length - 1];
+    if (first[0] === last[0] && first[1] === last[1]) {
+      coords.pop();
+    }
+  }
+
+  if (override.reverse) {
+    coords.reverse();
+  }
+
+  if (typeof override.startOffset === 'number' && override.startOffset > 0 && override.startOffset < 1) {
+    const shift = Math.floor(coords.length * override.startOffset);
+    coords = [...coords.slice(shift), ...coords.slice(0, shift)];
+  }
 
   const lats = coords.map((c) => c[1]);
   const avgLat = (Math.min(...lats) + Math.max(...lats)) / 2;
@@ -59,7 +82,8 @@ export async function fetchRealTrackPath(circuitId) {
       maxStale: IMMUTABLE_STALE_MS,
       retries: 1,
     });
-    const path = geoJsonToSvgPath(geojson, 400, 260, 24);
+    const override = TRACK_OVERRIDES[circuitId] || {};
+    const path = geoJsonToSvgPath(geojson, 400, 260, 24, override);
     if (path) return path;
   } catch {
     // Cai no fallbackPath se o circuito ainda não existir no repositório
