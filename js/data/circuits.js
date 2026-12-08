@@ -59,6 +59,8 @@ export const SPRINT_CIRCUITS = new Set([
     losail: { file: 'qa-2004', name: 'Lusail International Circuit', country: 'Qatar', locality: 'Lusail', length: '5.419 km', laps: 57, corners: 16, drsZones: 4, lapRecord: '1:24.319 (Max Verstappen, 2023)' },
     yas_marina: { file: 'ae-2009', name: 'Yas Marina Circuit', country: 'Emirados Árabes Unidos', locality: 'Abu Dhabi', length: '5.281 km', laps: 58, corners: 16, drsZones: 4, lapRecord: '1:25.637 (Kevin Magnussen, 2024)' },
     sepang: { file: 'my-1999', name: 'Sepang International Circuit', country: 'Malásia', locality: 'Kuala Lumpur', length: '5.543 km', laps: 56, corners: 15, drsZones: 2, lapRecord: '1:34.080 (Sebastian Vettel, 2017)' },
+    portimao: { file: 'pt-2008', name: 'Autódromo Internacional do Algarve', country: 'Portugal', locality: 'Portimão', length: '4.653 km', laps: 66, corners: 15, drsZones: 2, lapRecord: '1:18.750 (Lewis Hamilton, 2020)' },
+    istanbul: { file: 'tr-2005', name: 'Intercity Istanbul Park', country: 'Turquia', locality: 'Istambul', length: '5.338 km', laps: 58, corners: 14, drsZones: 2, lapRecord: '1:24.770 (Juan Pablo Montoya, 2005)' },
     madring: {
       file: 'es-2026',
       name: 'MADRING (IFEMA Madrid)',
