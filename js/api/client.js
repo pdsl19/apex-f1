@@ -123,6 +123,21 @@ export function clearApiCache(prefix = CACHE_PREFIX) {
   }
 }
 
+let jolpicaQueue = Promise.resolve();
+const JOLPICA_MIN_GAP_MS = 280;
+
+function paceJolpicaRequest(url) {
+  if (!url.includes('api.jolpi.ca')) return Promise.resolve();
+  const prev = jolpicaQueue;
+  let release;
+  jolpicaQueue = new Promise((resolve) => {
+    release = resolve;
+  });
+  return prev.then(() => {
+    setTimeout(release, JOLPICA_MIN_GAP_MS);
+  });
+}
+
 async function networkFetch(url, cacheKey, { ttl, timeout, retries }) {
   if (inFlightRequests.has(cacheKey)) {
     return inFlightRequests.get(cacheKey);
@@ -132,6 +147,8 @@ async function networkFetch(url, cacheKey, { ttl, timeout, retries }) {
     let lastError = null;
 
     for (let attempt = 0; attempt <= retries; attempt += 1) {
+      await paceJolpicaRequest(url);
+
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeout);
 
@@ -144,7 +161,7 @@ async function networkFetch(url, cacheKey, { ttl, timeout, retries }) {
           const waitMs =
             Number.isFinite(retryAfter) && retryAfter > 0
               ? retryAfter * 1000
-              : 500 * Math.pow(2, attempt);
+              : 700 * Math.pow(2, attempt) + Math.floor(Math.random() * 250);
           await sleep(waitMs);
           continue;
         }
@@ -173,7 +190,7 @@ async function networkFetch(url, cacheKey, { ttl, timeout, retries }) {
         }
 
         if (attempt < retries) {
-          await sleep(450 * Math.pow(2, attempt));
+          await sleep(700 * Math.pow(2, attempt) + Math.floor(Math.random() * 250));
         }
       }
     }
