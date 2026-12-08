@@ -4,6 +4,7 @@ import { renderSkeleton, renderErrorState } from './ui/states.js';
 import { renderRaceCalendar } from './ui/calendar.js';
 import { initNavbarUX } from './motion/animations.js';
 import { initCommandPalette } from './ui/command-palette.js';
+import { SCHEDULE_2027_FALLBACK } from './data/circuits.js';
 
 let currentSchedule = [];
 let activeSeason = '2027';
@@ -67,22 +68,29 @@ async function loadCalendar(forceRefresh = false) {
   renderSkeleton(calendarEl, 8, 60);
 
   try {
-    const races = await getSeasonSchedule({
+    const apiRaces = await getSeasonSchedule({
       season: seasonToLoad,
       forceRefresh,
       onRevalidate: (fresh) => {
-        if (seasonToLoad === activeSeason && hasDataChanged(currentSchedule, fresh)) {
-          currentSchedule = fresh;
-          renderRaceCalendar(fresh, handleOpenTelemetry, seasonToLoad);
+        const resolved = fresh?.length ? fresh : seasonToLoad === '2027' ? SCHEDULE_2027_FALLBACK : [];
+        if (seasonToLoad === activeSeason && hasDataChanged(currentSchedule, resolved)) {
+          currentSchedule = resolved;
+          renderRaceCalendar(resolved, handleOpenTelemetry, seasonToLoad);
         }
       },
     });
 
     if (seasonToLoad !== activeSeason) return;
+    const races = apiRaces?.length ? apiRaces : seasonToLoad === '2027' ? SCHEDULE_2027_FALLBACK : [];
     currentSchedule = races;
     renderRaceCalendar(races, handleOpenTelemetry, seasonToLoad);
   } catch {
     if (seasonToLoad !== activeSeason) return;
+    if (seasonToLoad === '2027') {
+      currentSchedule = SCHEDULE_2027_FALLBACK;
+      renderRaceCalendar(SCHEDULE_2027_FALLBACK, handleOpenTelemetry, seasonToLoad);
+      return;
+    }
     renderErrorState(calendarEl, `Não foi possível carregar o calendário de ${seasonToLoad}.`, () =>
       loadCalendar(true)
     );
