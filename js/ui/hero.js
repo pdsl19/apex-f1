@@ -366,12 +366,44 @@ export function renderNextRace(race, seasonSummary = null) {
   }
 
   if (!race) {
+    const preSeasonTarget = new Date('2027-02-24T07:00:00Z');
+    renderWeekendSchedule(null);
+    renderSeasonFinaleSummary(seasonSummary);
+
+    if (preSeasonTarget.getTime() > Date.now()) {
+      if (kickerEl) kickerEl.textContent = 'Pré-Época 2027';
+      nameEl.textContent = 'Testes de Pré-Época : Bahrain';
+      if (metaEl) {
+        const flag = renderFlagSvg('bahrain', 'flag-svg flag-svg--inline');
+        metaEl.innerHTML = `${flag}<span>Bahrain International Circuit (Sakhir) • 24–27 Fev 2027 (07:00 Lisboa)</span>`;
+      }
+      countdownEl?.classList.remove('is-hidden');
+
+      const tickPreSeason = () => {
+        const diff = preSeasonTarget.getTime() - Date.now();
+        if (diff <= 0) {
+          [dEl, hEl, mEl, sEl].forEach((el) => {
+            el.textContent = '00';
+          });
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+          return;
+        }
+        dEl.textContent = String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(2, '0');
+        hEl.textContent = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+        mEl.textContent = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+        sEl.textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      };
+
+      tickPreSeason();
+      countdownInterval = setInterval(tickPreSeason, 1000);
+      return;
+    }
+
     if (kickerEl) kickerEl.textContent = 'Fim de Época';
     nameEl.textContent = `Época ${DEFAULT_SEASON} Concluída`;
     if (metaEl) metaEl.textContent = 'Todas as corridas programadas da época foram disputadas.';
     countdownEl?.classList.add('is-hidden');
-    renderWeekendSchedule(null);
-    renderSeasonFinaleSummary(seasonSummary);
     return;
   }
 
