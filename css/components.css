@@ -2260,8 +2260,8 @@
   
   /* Tabelas Visuais (Standings + Último GP completo) */
   .table-avatar {
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
     border-radius: 999px;
     background-color: var(--bg-inset);
     border: 2px solid var(--team-color, var(--border-subtle));
@@ -2273,15 +2273,17 @@
   }
   
   .table-avatar--sm {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
   }
-  
+
   .table-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: top center;
+    transform: scale(1.28);
+    transform-origin: top center;
   }
   
   .table-logo-badge {
